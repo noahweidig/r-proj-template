@@ -6,20 +6,10 @@
 
 "use strict";
 
-/* ── inline SVG icons (no emoji) ──────────────────────────────────────────
- * Reused for JS-driven UI: dynamic tab label, copy feedback, remove buttons.
+/* ── icons ───────────────────────────────────────────────────────────────
+ * Lucide icons, drawn from the <symbol> list at the top of index.html.
  * ----------------------------------------------------------------------- */
-const SVG_ATTRS =
-  'class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-const CHECK_SVG =
-  `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-const UP_SVG = `<svg ${SVG_ATTRS}><path d="m6 15 6-6 6 6"/></svg>`;
-const DOWN_SVG = `<svg ${SVG_ATTRS}><path d="m6 9 6 6 6-6"/></svg>`;
-const DOTS_SVG = `<svg ${SVG_ATTRS}><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
-const RESET_SVG = `<svg ${SVG_ATTRS}><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>`;
-const X_SVG =
-  `<svg ${SVG_ATTRS}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 /* ── package catalogue ────────────────────────────────────────────────────
  * This is the order packages are written to config.R. `here` comes first so
@@ -70,23 +60,23 @@ const TOGGLES = {
     { id: "spatial", label: "Spatial project", hint: "Adds sf, terra, leaflet and CRS settings", on: true },
   ],
   load: [
-    { id: "quietLibs", label: "Hide startup messages", hint: "Loads packages without their console output" },
-    { id: "pkgComments", label: "Package comments", hint: "Says what each package is for in R/config.R", on: true },
+    { id: "quietLibs", adv: true, label: "Hide startup messages", hint: "Loads packages without their console output" },
+    { id: "pkgComments", adv: true, label: "Package comments", hint: "Says what each package is for in R/config.R", on: true },
   ],
   pipeline: [
     { id: "useTargets", label: "targets", hint: "Reruns only the steps whose inputs changed" },
-    { id: "useSessionInfo", label: "Session log", hint: "Writes sessionInfo() on every run" },
+    { id: "useSessionInfo", adv: true, label: "Session log", hint: "Writes sessionInfo() on every run" },
   ],
   report: [
     { id: "useQuarto", label: "Quarto report", hint: "A report document as the last step", on: true },
     { id: "qToc", label: "Table of contents", hint: "Lists the headings at the start", on: true, needs: "useQuarto" },
-    { id: "qNumber", label: "Numbered headings", hint: "1, 1.1, 1.2 and so on", needs: "useQuarto" },
+    { id: "qNumber", adv: true, label: "Numbered headings", hint: "1, 1.1, 1.2 and so on", needs: "useQuarto" },
     { id: "qEcho", label: "Show code", hint: "Prints each chunk's code in the report", needs: "useQuarto" },
-    { id: "qDark", label: "Dark mode switch", hint: "HTML only. Readers can change to a dark theme", needs: "useQuarto" },
-    { id: "qFold", label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
-    { id: "qWarn", label: "Show warnings", hint: "Prints R warnings and messages in the report", needs: "useQuarto" },
+    { id: "qDark", adv: true, label: "Dark mode switch", hint: "HTML only. Readers can change to a dark theme", needs: "useQuarto" },
+    { id: "qFold", adv: true, label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
+    { id: "qWarn", adv: true, label: "Show warnings", hint: "Prints R warnings and messages in the report", needs: "useQuarto" },
     { id: "qBib", label: "References", hint: "Adds references.bib and a bibliography", needs: "useQuarto" },
-    { id: "qEmbed", label: "Single HTML file", hint: "Images and styles go inside the file, so you can email it", needs: "useQuarto" },
+    { id: "qEmbed", adv: true, label: "Single HTML file", hint: "Images and styles go inside the file, so you can email it", needs: "useQuarto" },
   ],
   env: [
     { id: "useRenv", label: "renv", hint: "Pins R package versions", on: true },
@@ -97,24 +87,24 @@ const TOGGLES = {
   github: [
     { id: "useGithub", label: "Git and CI", hint: ".gitignore and a GitHub Actions workflow", on: true },
     { id: "ciRun", label: "Run the pipeline in CI", hint: "Off keeps the install, lint and test steps", on: true, needs: "useGithub" },
-    { id: "ciPR", label: "Check pull requests", hint: "Off runs CI on pushes only", on: true, needs: "useGithub" },
-    { id: "ciSkipDocs", label: "Skip text-only changes", hint: "No run when a commit changes only Markdown files", needs: "useGithub" },
+    { id: "ciPR", adv: true, label: "Check pull requests", hint: "Off runs CI on pushes only", on: true, needs: "useGithub" },
+    { id: "ciSkipDocs", adv: true, label: "Skip text-only changes", hint: "No run when a commit changes only Markdown files", needs: "useGithub" },
     { id: "ciWeekly", label: "Scheduled run", hint: "Catches packages that break between commits", needs: "useGithub" },
-    { id: "ciArtifacts", label: "Keep CI outputs", hint: "Attaches figures and tables to each run", needs: "ciRun" },
+    { id: "ciArtifacts", adv: true, label: "Keep CI outputs", hint: "Attaches figures and tables to each run", needs: "ciRun" },
     { id: "ciPages", label: "Publish the report", hint: "Puts the HTML report on GitHub Pages", needs: "useGithub" },
     { id: "ignoreRaw", label: "Keep raw data out of Git", hint: "For large or private data", needs: "useGithub" },
-    { id: "ignoreOutputs", label: "Keep outputs out of Git", hint: "Figures and tables are rebuilt by the scripts", needs: "useGithub" },
-    { id: "useLfs", label: "Git LFS", hint: "Stores large files outside the Git history" },
+    { id: "ignoreOutputs", adv: true, label: "Keep outputs out of Git", hint: "Figures and tables are rebuilt by the scripts", needs: "useGithub" },
+    { id: "useLfs", adv: true, label: "Git LFS", hint: "Stores large files outside the Git history" },
     { id: "useDevcontainer", label: "Codespaces", hint: "Dev container for Codespaces and VS Code" },
-    { id: "useGhTemplates", label: "Issue and PR templates", hint: "Also turns on Dependabot for Actions" },
+    { id: "useGhTemplates", adv: true, label: "Issue and PR templates", hint: "Also turns on Dependabot for Actions" },
     { id: "useContributing", label: "Community files", hint: "CONTRIBUTING and a code of conduct" },
   ],
   quality: [
     { id: "useTestthat", label: "testthat", hint: "A tests/ folder with a first test" },
     { id: "useLintr", label: "lintr", hint: ".lintr and .editorconfig" },
     { id: "useAir", label: "air", hint: "Formatter settings and a CI format check" },
-    { id: "useAirPersistentLineBreaks", label: "Keep manual line breaks", hint: "air leaves your own line breaks alone", on: true, needs: "useAir" },
-    { id: "usePrecommit", label: "pre-commit", hint: "Checks on every commit" },
+    { id: "useAirPersistentLineBreaks", adv: true, label: "Keep manual line breaks", hint: "air leaves your own line breaks alone", on: true, needs: "useAir" },
+    { id: "usePrecommit", adv: true, label: "pre-commit", hint: "Checks on every commit" },
   ],
   readme: [
     { id: "rdBadges", label: "Badges", hint: "R version, CI, license and tools", on: true },
@@ -125,7 +115,7 @@ const TOGGLES = {
   sharing: [
     { id: "useDescription", label: "DESCRIPTION", hint: "Lists the packages, so pak and renv can install them" },
     { id: "useCitation", label: "CITATION.cff", hint: "Gives the repository a citation button on GitHub" },
-    { id: "useZenodo", label: "Zenodo metadata", hint: "For archiving releases with a DOI" },
+    { id: "useZenodo", adv: true, label: "Zenodo metadata", hint: "For archiving releases with a DOI" },
     { id: "useDataDict", label: "Data dictionary", hint: "A variable table and a README for the data folder" },
   ],
 };
@@ -292,13 +282,14 @@ function renderStepRows(focus) {
     const label = escHtml(s.name || b?.name || "new step");
     const open = !!s.note || !!s.from || openNotes.has(s.id);
     return `<li class="step-row${s.on ? "" : " off"}${open ? " open" : ""}" data-step="${escHtml(s.id)}">` +
+      `<span class="st-grip" title="Drag to reorder" aria-hidden="true">${icon("grip-vertical")}</span>` +
       `<span class="opt"><input type="checkbox" class="st-on"${s.on ? " checked" : ""} aria-label="Include ${label}" /></span>` +
       `<code class="st-num"></code>` +
       `<input type="text" class="st-name" value="${escHtml(s.name)}" placeholder="${b?.name || "explore_data"}" aria-label="Step ${i + 1} name" spellcheck="false" autocapitalize="none" />` +
-      `<span class="st-acts"><button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${UP_SVG}</button>` +
-      `<button type="button" class="icon-btn" data-move="1" aria-label="Move ${label} down"${i < steps.length - 1 ? "" : " disabled"}>${DOWN_SVG}</button>` +
-      (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${X_SVG}</button>`) + "</span>" +
-      `<button type="button" class="icon-btn st-more" data-note aria-expanded="${open}" aria-label="Options for ${label}" title="Options">${DOTS_SVG}</button>` +
+      `<span class="st-acts"><button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${icon("chevron-up")}</button>` +
+      `<button type="button" class="icon-btn" data-move="1" aria-label="Move ${label} down"${i < steps.length - 1 ? "" : " disabled"}>${icon("chevron-down")}</button>` +
+      (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${icon("x")}</button>`) + "</span>" +
+      `<button type="button" class="icon-btn st-more" data-note aria-expanded="${open}" aria-label="Options for ${label}" title="Options">${icon("settings-2")}</button>` +
       `<div class="st-opts"${open ? "" : " hidden"}><input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description" />` +
       (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) + "</div></li>";
   }).join("");
@@ -410,7 +401,7 @@ function addVarRow(name = "", value = "", comment = "") {
     `<input type="text" aria-label="Variable name" class="cv-name"  placeholder="VAR_NAME" value="${escHtml(name)}" />` +
     `<input type="text" aria-label="Variable value" class="cv-value" placeholder="value or &quot;string&quot;" value="${escHtml(value)}" />` +
     `<input type="text" aria-label="Variable comment" class="cv-comment" placeholder="comment (optional)" value="${escHtml(comment)}" />` +
-    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${icon("x")}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
   document.getElementById("customVarList").appendChild(row);
 }
@@ -420,7 +411,7 @@ function addFolderRow(path = "") {
   row.className = "custom-row";
   row.innerHTML =
     `<input type="text" aria-label="Folder path" class="cf-path" placeholder="04_docs/notes" value="${escHtml(path)}" />` +
-    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${icon("x")}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
   document.getElementById("customFolderList").appendChild(row);
 }
@@ -448,7 +439,7 @@ function addPkgRow(name = "", comment = "", load = true) {
     `<input type="text" aria-label="Package name" class="cp-name" placeholder="pkgname" value="${escHtml(name)}" />` +
     `<input type="text" aria-label="Package comment" class="cp-comment" placeholder="comment (optional)" value="${escHtml(comment)}" />` +
     `<label class="check" title="Off installs it without library(), for pkg::function() calls"><input type="checkbox" class="cp-load"${load ? " checked" : ""} />Load</label>` +
-    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${icon("x")}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
   document.getElementById("customPkgList").appendChild(row);
 }
@@ -533,7 +524,7 @@ function addAuthorRow(name = "", email = "", orcid = "") {
     `<input type="text" aria-label="Co-author name" class="ca-name" placeholder="Name" value="${escHtml(name)}" />` +
     `<input type="email" aria-label="Co-author email" class="ca-email" placeholder="Email" value="${escHtml(email)}" />` +
     `<input type="text" aria-label="Co-author ORCID" class="ca-orcid" placeholder="ORCID" value="${escHtml(orcid)}" />` +
-    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${icon("x")}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
   document.getElementById("coauthorList").appendChild(row);
 }
@@ -2490,22 +2481,49 @@ const diffHtml = (before, after) => diffLines(before, after)
 const narrow = matchMedia("(max-width: 860px)"), phone = matchMedia("(max-width: 560px)");
 let formScroll = 0;
 
-function setPane(name) {
+/* On small screens each view is a browser history entry, so the phone's own
+ * back button goes back one view and does not leave the page. */
+const pushView = (pane, file = false) => history.pushState({ pane, file }, "", "#builder");
+
+function setPane(name, { push = true } = {}) {
   const was = document.body.dataset.pane;
   if (was === name) return;
   if (was === "form") formScroll = scrollY;
   document.body.dataset.pane = name;
   $$(".panes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pane === name)));
   if (!narrow.matches) return;
+  if (push) pushView(name);
   if (name === "form") { scrollTo({ top: formScroll, behavior: "instant" }); return; }
   $('.panes [data-pane="files"]').classList.remove("has-news");
   $("#preview").classList.remove("show-file");
   showInTree();
 }
 
+/* phones show the file list or one file */
+function showFile() {
+  const box = $("#preview");
+  if (phone.matches && !box.classList.contains("show-file")) pushView("files", true);
+  box.classList.add("show-file");
+}
+
+function showFileList() {
+  $("#preview").classList.remove("show-file");
+  showInTree();
+  $("#fileTree [aria-current]")?.focus({ preventScroll: true });
+}
+
 function initPanes() {
   document.body.dataset.pane = "form";
-  $$(".panes button").forEach((b) => b.addEventListener("click", () => setPane(b.dataset.pane)));
+  $$(".panes button").forEach((b) => b.addEventListener("click", () => {
+    // a second tap on Files goes back to the list
+    if (b.dataset.pane !== document.body.dataset.pane) setPane(b.dataset.pane);
+    else if (b.dataset.pane === "files" && phone.matches) showFileList();
+  }));
+  addEventListener("popstate", ({ state }) => {
+    setPane(state?.pane || "form", { push: false });
+    if (state?.file) $("#preview").classList.add("show-file");
+    else if ($("#preview").classList.contains("show-file")) showFileList();
+  });
   $$("#cfgForm .sec").forEach((sec) => {
     if (narrow.matches && sec.dataset.sec !== "project") sec.open = false;
     // its heading sticks to the top, so closing it from far down would leave the page further on
@@ -2528,6 +2546,23 @@ const textOf = (path) => edits[view.keys[path]] ?? view.files[path] ?? "";
 /* one letter would match every file, so code search starts at 2 */
 const hasText = (text) => view.filter.length > 1 && text.toLowerCase().includes(view.filter);
 
+function renderFold() {
+  const btn = $("#foldBtn"), open = !!$("#fileTree details[open]"), label = open ? "Close all folders" : "Open all folders";
+  btn.innerHTML = icon(open ? "chevrons-down-up" : "chevrons-up-down");
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
+}
+
+/* the icon for a file, from its name */
+function fileIcon(name) {
+  if (/\.(R|qmd)$/.test(name)) return "file-code";
+  if (/\.(md|bib|txt)$/i.test(name)) return "file-text";
+  if (/\.(csv|tsv)$/i.test(name)) return "file-spreadsheet";
+  if (name.startsWith("LICENSE")) return "scale";
+  if (/^(Makefile|Dockerfile)$/.test(name)) return "terminal";
+  return /^\.|\.(ya?ml|json|toml|cff|Rproj)$|^DESCRIPTION$/.test(name) ? "file-cog" : "file";
+}
+
 function renderTree(added = [], updated = []) {
   const root = { dirs: {}, files: [] };
   const shown = Object.keys(view.files).filter((p) => p.toLowerCase().includes(view.filter) || hasText(textOf(p)));
@@ -2541,12 +2576,12 @@ function renderTree(added = [], updated = []) {
     const dirs = Object.keys(node.dirs).sort(byName).map((d) => {
       const path = `${prefix}${d}`;
       const open = view.closed.has(path) && !view.filter ? "" : " open";
-      return `<details data-dir="${escHtml(path)}"${open}><summary>${escHtml(d)}</summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
+      return `<details data-dir="${escHtml(path)}"${open}><summary>${icon("folder", "when-closed")}${icon("folder-open", "when-open")}<span>${escHtml(d)}</span></summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
     });
     const files = node.files.sort(byName).map((f) => {
       const path = prefix + f;
       return `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
-        ` class="${added.includes(path) ? "is-new " : ""}${updated.includes(path) ? "is-upd " : ""}${skipped.includes(view.keys[path]) ? "is-out" : ""}">${escHtml(f)}` +
+        ` class="${added.includes(path) ? "is-new " : ""}${updated.includes(path) ? "is-upd " : ""}${skipped.includes(view.keys[path]) ? "is-out" : ""}">${icon(fileIcon(f))}<span>${escHtml(f)}</span>` +
         `${view.keys[path] in edits ? '<span class="tag">edited</span>' : ""}${isOwn(view.keys[path]) ? '<span class="tag">yours</span>' : ""}</button>`;
     });
     return dirs.concat(files).join("") || '<span class="none">empty</span>';
@@ -2554,6 +2589,7 @@ function renderTree(added = [], updated = []) {
   const tree = $("#fileTree"), top = tree.scrollTop;
   tree.innerHTML = shown.length ? draw(root, "") : '<span class="none">No file matches.</span>';
   tree.scrollTop = top;
+  renderFold();
 }
 
 /* `before`: the previous text of this file, to mark the lines that changed */
@@ -2583,11 +2619,12 @@ function renderFile(before) {
 }
 
 function renderFileTools(key, out) {
-  const edited = key in edits, putBack = out ? "Put back" : "Leave out";
+  const edited = key in edits;
   $("#editBtn").hidden = out;
-  $("#editBtn").textContent = view.editing ? "Done" : "Edit";
+  $("#editBtn").innerHTML = view.editing ? `${icon("check")}Done` : `${icon("pencil")}Edit`;
   $("#skipBtn").hidden = isRequired(key) && !out;
-  $("#skipBtn").textContent = isOwn(key) ? "Delete" : putBack;
+  $("#skipBtn").innerHTML = out ? `${icon("eye")}Put back` : `${icon("eye-off")}Leave out`;
+  if (isOwn(key)) $("#skipBtn").innerHTML = `${icon("trash-2")}Delete`;
   $("#fileNote").hidden = !out && !edited;
   $("#fileNoteText").textContent = out
     ? "Left out of the download and the repository."
@@ -2709,6 +2746,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
   renderStepInputs();
   renderSummaries(c);
   renderChecks(c);
+  renderAdvanced();
   renderResets();
   renderSteps(c);
   drawRidges(Number(c.seed) || 0);
@@ -2775,35 +2813,97 @@ function renderChecks(c) {
     .map(([, sel, msg]) => `<button type="button" data-goto="${escHtml(sel)}">${escHtml(msg)}</button>`).join("");
 }
 
-/* opens the section that holds a field, then focuses it */
-function goTo(sel) {
-  const el = $(sel);
+/* opens the section that holds a field, then focuses it. Takes a selector or an element */
+function goTo(target) {
+  const el = typeof target === "string" ? $(target) : target;
   if (!el) return;
   setPane(el.closest("#cfgForm") ? "form" : "files");
   clearFind();
   const sec = el.closest(".sec");
   if (sec) sec.open = true;
+  if (el.closest(".adv:not(.hot)")) showMore(sec, true);
   const row = el.closest(".step-row:not(.open)");
   if (row && el.closest(".st-opts")) $("[data-note]", row).click();
-  el.scrollIntoView({ block: "center" });
+  el.scrollIntoView({ block: "center", behavior: "instant" });
   el.focus({ preventScroll: true });
+  const unit = el.closest(UNITS);
+  if (!unit) return;
+  unit.classList.remove("found");
+  requestAnimationFrame(() => unit.classList.add("found"));
+}
+
+/* ── settings that few projects change ───────────────────────────────────
+ * .adv marks them. A section shows them after "Show more", or one at a time
+ * once they differ from the default (.hot).
+ * ----------------------------------------------------------------------- */
+const MORE_KEY = "rpt-more";
+
+function renderAdvanced() {
+  $$("#cfgForm .adv").forEach((el) => { if (unitChanged(el)) el.classList.add("hot"); });
+  $$("#cfgForm .sec").forEach((sec) => {
+    const btn = $("[data-more]", sec), all = sec.classList.contains("all");
+    const extra = $$(".adv:not(.hot)", sec).filter((el) => !el.closest("[hidden]"));
+    const n = extra.reduce((sum, el) => sum + (el.matches(".row") ? $$(".field", el).length : 1), 0);
+    btn.hidden = !n;
+    btn.setAttribute("aria-expanded", String(all));
+    const more = `Show ${n} more ${n === 1 ? "setting" : "settings"}`;
+    btn.innerHTML = icon(all ? "chevron-up" : "chevron-down") + (all ? "Show fewer settings" : more);
+  });
+}
+
+function showMore(sec, on) {
+  sec.classList.toggle("all", on);
+  renderAdvanced();
+  try {
+    localStorage.setItem(MORE_KEY, $$("#cfgForm .sec.all").map((s) => s.dataset.sec).join());
+  } catch { /* storage unavailable */ }
+}
+
+/* the row of buttons at the end of each section */
+function initSectionFeet() {
+  let open = [];
+  try { open = (localStorage.getItem(MORE_KEY) || "").split(","); } catch { /* storage unavailable */ }
+  const secs = $$("#cfgForm .sec");
+  secs.forEach((sec, i) => {
+    sec.classList.toggle("all", open.includes(sec.dataset.sec));
+    const foot = document.createElement("div"), next = secs[i + 1];
+    foot.className = "sec-foot";
+    foot.innerHTML = '<button type="button" class="linkish" data-more></button><button type="button" class="linkish" data-reset></button>' +
+      `<button type="button" class="btn btn-sm" data-next>${next ? "Next: " + shortName(next) : "See the files"}${icon("arrow-right")}</button>`;
+    $("[data-more]", foot).addEventListener("click", () => showMore(sec, !sec.classList.contains("all")));
+    $("[data-reset]", foot).addEventListener("click", () => resetSection(sec));
+    $("[data-next]", foot).addEventListener("click", () => {
+      sec.open = false;
+      if (next) openSection(next);
+      else setPane("files");
+    });
+    $(".sec-body", sec).append(foot);
+  });
 }
 
 /* ── the strip of section names ──────────────────────────────────────── */
+const shortName = (sec) => sec.dataset.short || $("h3", sec).textContent;
+let markSection = () => {};
+
+function openSection(sec) {
+  setPane("form");
+  if (sec.classList.contains("miss")) clearFind();
+  sec.open = true;
+  sec.scrollIntoView({ behavior: "instant" });
+  $("summary", sec).focus({ preventScroll: true });
+  markSection(sec);
+}
+
 function initJump() {
   const strip = $("#jump"), secs = $$("#cfgForm .sec");
   strip.innerHTML = secs.map((s) =>
-    `<button type="button" data-jump="${s.dataset.sec}">${s.dataset.short || $("h3", s).textContent}</button>`).join("");
+    `<button type="button" data-jump="${s.dataset.sec}">${shortName(s)}</button>`).join("");
   strip.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-jump]");
     if (!btn) return;
-    const sec = $(`[data-sec="${btn.dataset.jump}"]`);
-    sec.open = true;
-    sec.scrollIntoView({ behavior: "instant" });
-    $("summary", sec).focus({ preventScroll: true });
-    mark(sec);
+    openSection($(`[data-sec="${btn.dataset.jump}"]`));
   });
-  const mark = (sec) => {
+  const mark = markSection = (sec) => {
     const btn = $(`[data-jump="${sec.dataset.sec}"]`, strip);
     if (btn.hasAttribute("aria-current")) return;
     $("[aria-current]", strip)?.removeAttribute("aria-current");
@@ -2855,7 +2955,7 @@ function initFieldResets() {
     btn.type = "button";
     btn.className = "icon-btn field-reset";
     btn.hidden = true;
-    btn.innerHTML = RESET_SVG;
+    btn.innerHTML = icon("rotate-ccw");
     btn.setAttribute("aria-label", `Reset ${name}`);
     btn.title = "Back to the default";
     btn.addEventListener("click", (e) => {
@@ -2894,8 +2994,10 @@ function resetSection(sec) {
   if (sec.dataset.sec === "packages") { installOnly.clear(); syncSpatialPackages(); }
   if (sec.dataset.sec === "pipeline") { steps = defaultSteps(); openNotes.clear(); renderStepRows(); }
   markPreset(null);
+  $$(".hot", sec).forEach((el) => el.classList.remove("hot"));
   refreshPreview({ follow: true });
   $("summary", sec).focus();
+  toast(`${$("h3", sec).textContent} is back to its defaults`, undoLast);
 }
 
 /* ── undo and redo ───────────────────────────────────────────────────── */
@@ -2906,9 +3008,30 @@ function renderHistory() {
   $("#redoBtn").disabled = past.at >= past.states.length - 1;
 }
 
+/* a short message. `undo` runs from its button, until the next change */
+let toastTimer = 0, toastUndo = null;
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  $("#toast").hidden = true;
+  toastUndo = null;
+}
+
+function toast(text, undo = null) {
+  clearTimeout(toastTimer);
+  toastUndo = undo;
+  $("#toast").hidden = false;
+  $("#toastText").textContent = text;
+  $("#toastUndo").hidden = !undo;
+  toastTimer = setTimeout(hideToast, undo ? 8000 : 2500);
+}
+
+const undoLast = () => travel(-1);
+
 function recordHistory(tag = "") {
   const state = JSON.stringify(getFormState());
   if (state === past.states[past.at]) return;
+  hideToast(); // its Undo would now undo something else
   const typing = tag && tag === past.tag && Date.now() - past.time < 1000 && past.at > 0;
   past.states.length = past.at + 1;
   if (typing) past.states[past.at] = state;
@@ -2929,6 +3052,7 @@ function clearHistory() {
 function travel(by) {
   const state = past.states[past.at + by];
   if (!state) return;
+  hideToast();
   past.at += by;
   past.tag = "";
   applyFormState(JSON.parse(state));
@@ -3055,7 +3179,7 @@ function drawRidges(seed) {
 function renderToggles() {
   $$("[data-toggles]").forEach((box) => {
     box.innerHTML = TOGGLES[box.dataset.toggles].map((t) =>
-      `<label class="opt${t.needs ? " child" : ""}"><span><b>${t.label}</b><small>${t.hint}</small></span>` +
+      `<label class="opt${t.needs ? " child" : ""}${t.adv ? " adv" : ""}"><span><b>${t.label}</b><small>${t.hint}</small></span>` +
       `<input id="${t.id}" type="checkbox"${t.on ? " checked" : ""} /></label>`).join("");
   });
 }
@@ -3103,6 +3227,7 @@ function saveMine() {
   }
   renderMine();
   markPreset("mine");
+  toast("Saved as your starting point");
 }
 
 function applyMine() {
@@ -3113,6 +3238,12 @@ function applyMine() {
   applyFormState({ ...mine, ...keep });
   markPreset("mine");
   refreshPreview();
+  presetToast("mine");
+}
+
+function presetToast(name) {
+  const label = $(`[data-preset="${name}"] b`).textContent;
+  toast(`${label} starting point applied`, undoLast);
 }
 
 function applyPreset(name) {
@@ -3128,6 +3259,7 @@ function applyPreset(name) {
   syncSpatialPackages({ keep: true });
   markPreset(name);
   refreshPreview();
+  presetToast(name);
 }
 
 function resetForm() {
@@ -3146,19 +3278,162 @@ function resetForm() {
   project = null;
 }
 
+/* ── the "Go to" box ─────────────────────────────────────────────────────
+ * Finds sections, settings, files and actions. Each entry is
+ * { kind, icon, label, note, run }.
+ * ----------------------------------------------------------------------- */
+const go = { items: [], shown: [] };
+const clickOn = (id) => () => $(id).click();
+
+function goSections() {
+  return $$("#cfgForm .sec").map((sec) => ({
+    kind: "Sections", icon: $("h3 use", sec).getAttribute("href").slice(3), label: $("h3", sec).textContent,
+    note: $(".sec-sum", sec).textContent, run: () => openSection(sec),
+  }));
+}
+
+function goSettings() {
+  return $$("#cfgForm .sec").flatMap((sec) => {
+    const where = $("h3", sec).textContent;
+    const fields = $$(".opt:not(.step-row .opt), .field", sec).filter((u) => !u.closest("[hidden]")).map((u) => ({
+      kind: "Settings", icon: "sliders-horizontal", label: ($("b", u) || $("span", u)).textContent.replace(/ required$/, ""),
+      note: where, more: $("small", u)?.textContent, run: () => goTo($("input, select, textarea", u)),
+    }));
+    return fields.concat($$("#pkgGrid .pkg:not([hidden])", sec).map((u) => ({
+      kind: "Packages", icon: "package", label: u.textContent, note: u.title, run: () => goTo($("input", u)),
+    })));
+  });
+}
+
+const goFiles = () => Object.keys(view.files).filter((p) => !isKeep(p)).map((path) => ({
+  kind: "Files", icon: fileIcon(path.split("/").pop()), label: path, run: () => openFile(path),
+}));
+
+function goActions() {
+  const act = (name, label, run, note = "") => ({ kind: "Actions", icon: name, label, note, run });
+  const presets = $$(".preset:not([hidden])").map((b) => ({
+    kind: "Starting points", icon: $("use", b).getAttribute("href").slice(3), label: $("b", b).textContent,
+    note: $("span", b).textContent, run: () => b.click(),
+  }));
+  return [
+    act("download", "Download zip", clickOn("#downloadBtn")),
+    act("github", "Create GitHub repo", clickOn("#ghOpenBtn")),
+    ...($("#undoBtn").disabled ? [] : [act("undo-2", "Undo", clickOn("#undoBtn"))]),
+    ...($("#redoBtn").disabled ? [] : [act("redo-2", "Redo", clickOn("#redoBtn"))]),
+    act("link", "Copy link to this setup", clickOn("#shareLinkBtn")),
+    act("files", "Copy all files as text", clickOn("#copyAllBtn")),
+    act("file-plus", "New file", () => { setPane("files"); if ($("#newFile").hidden) $("#newFileBtn").click(); }),
+    act("plus", "Add a pipeline step", () => { openSection($('[data-sec="pipeline"]')); $("#addStepBtn").click(); }),
+    act("file-search", "Find packages in my files", clickOn("#readPkgBtn")),
+    act("file-braces", "Export as JSON", clickOn("#exportCfgBtn")),
+    act("upload", "Import from JSON", clickOn("#importCfgBtn")),
+    act("moon", "Switch theme", clickOn("#themeToggle")),
+    act("rotate-ccw", "Reset everything", clickOn("#resetBtn")),
+    ...presets,
+  ];
+}
+
+function openFile(path) {
+  setPane("files");
+  if (view.filter) { view.filter = $("#fileFilter").value = ""; renderTree(); }
+  const row = $(`#fileTree [data-path="${CSS.escape(path)}"]`);
+  for (let d = row?.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+  row?.click();
+  showInTree();
+}
+
+/* every word has to match. Labels that start with the query come first */
+function goSearch(query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return go.items.filter((i) => i.kind === "Sections" || i.kind === "Actions");
+  const rank = (i) => {
+    const label = i.label.toLowerCase();
+    if (label.startsWith(words[0])) return 0;
+    return words.every((w) => label.includes(w)) ? 1 : 2;
+  };
+  return go.items.filter((i) => {
+    const text = `${i.label} ${i.note} ${i.more || ""}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  }).map((i) => [rank(i), i]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(([, i]) => i);
+}
+
+function goRow(item, i, query) {
+  const head = !query && item.kind !== go.shown[i - 1]?.kind ? `<p>${item.kind}</p>` : "";
+  const note = escHtml([query && item.kind, item.note].filter(Boolean).join(", "));
+  const small = note && `<small>${note}</small>`;
+  return `${head}<button type="button" data-at="${i}">${icon(item.icon)}<span><b>${escHtml(item.label)}</b>${small}</span></button>`;
+}
+
+function renderGo() {
+  const query = $("#goInput").value.trim();
+  go.shown = goSearch(query);
+  const n = go.shown.length;
+  $("#goList").innerHTML = go.shown.map((item, i) => goRow(item, i, query)).join("");
+  $("#goList").scrollTop = 0;
+  const found = n === 1 ? "1 result" : `${n} results`;
+  $("#goCount").textContent = n ? found : "Nothing matches that.";
+  $("#goCount").classList.toggle("unseen", n > 0);
+}
+
+function openGo() {
+  if ($("dialog[open]")) return;
+  if ($("#builder").hidden) location.hash = "#builder";
+  go.items = [...goSections(), ...goActions(), ...goFiles(), ...goSettings()];
+  $("#goInput").value = "";
+  $("#goDialog").showModal();
+  renderGo();
+}
+
+function runGo(at) {
+  const item = go.shown[at];
+  if (!item) return;
+  $("#goDialog").close();
+  item.run();
+}
+
+function initGo() {
+  const box = $("#goDialog"), list = $("#goList"), input = $("#goInput");
+  $$("[data-go]").forEach((b) => b.addEventListener("click", openGo));
+  $("#goClose").addEventListener("click", () => box.close());
+  box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
+  input.addEventListener("input", renderGo);
+  // Enter in the box runs the first result. The arrows move from the box into the list
+  box.addEventListener("keydown", (e) => {
+    const rows = $$("button", list), by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (by) {
+      e.preventDefault();
+      (rows[rows.indexOf(document.activeElement) + by] || input).focus();
+    }
+    if (e.key === "Enter" && e.target === input) { e.preventDefault(); runGo(0); }
+    if (e.key === "Escape") { e.preventDefault(); box.close(); } // the first press would only clear the text
+  });
+  list.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-at]");
+    if (el) runGo(Number(el.dataset.at));
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); openGo(); }
+  });
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $("#goTopBtn kbd").textContent = "⌘ K";
+  $("#checks").addEventListener("toggle", hideToast); // the list opens where the message is
+  $("#toastUndo").addEventListener("click", () => { const undo = toastUndo; hideToast(); undo?.(); });
+}
+
 /* ── small UI pieces ─────────────────────────────────────────────────── */
 function flash(btn, text) {
   if (btn.dataset.busy) return;
   const old = btn.innerHTML;
   btn.dataset.busy = "1";
-  btn.innerHTML = `${CHECK_SVG}${text}`;
+  btn.innerHTML = icon("check") + text;
   setTimeout(() => { btn.innerHTML = old; delete btn.dataset.busy; }, 1400);
 }
 
-async function copyText(text, btn) {
+/* `btn`: show the result there. An open dialog covers the message at the bottom */
+async function copyText(text, done, btn = null) {
   try {
     await navigator.clipboard.writeText(text);
-    flash(btn, "Copied");
+    if (btn) flash(btn, done);
+    else toast(done);
   } catch {
     showError("The browser blocked the clipboard. Select the text and copy it by hand.");
   }
@@ -3166,6 +3441,7 @@ async function copyText(text, btn) {
 
 function initTheme() {
   const root = document.documentElement, btn = $("#themeToggle");
+  $("#themeMenuBtn").addEventListener("click", () => btn.click());
   const sync = () => btn.setAttribute("aria-label", `Switch to ${root.dataset.theme === "light" ? "dark" : "light"} theme`);
   sync();
   btn.addEventListener("click", () => {
@@ -3193,7 +3469,7 @@ function initPreview() {
     $$("button[aria-current]", tree).forEach((b) => b.removeAttribute("aria-current"));
     btn.setAttribute("aria-current", "true");
     view.editing = view.diff = false;
-    $("#preview").classList.add("show-file");
+    showFile();
     renderFile();
     $("#fileView").scrollTop = 0;
     $(".is-hit")?.scrollIntoView({ block: "center", behavior: "instant" });
@@ -3210,18 +3486,27 @@ function initPreview() {
     if (rows.length) openRow(rows[(Math.max(at, by < 0 ? 0 : -1) + by + rows.length) % rows.length]);
   }));
   $("#diffBtn").addEventListener("click", () => { view.diff = !view.diff; renderFile(); });
-  $("#backBtn").addEventListener("click", () => {
-    $("#preview").classList.remove("show-file");
-    showInTree();
-    $("[aria-current]", tree)?.focus({ preventScroll: true });
+  $("#backBtn").addEventListener("click", () => { if (history.state?.file) history.back(); else showFileList(); });
+  $("#foldBtn").addEventListener("click", () => {
+    const dirs = $$("details[data-dir]", tree), close = dirs.some((d) => d.open);
+    dirs.forEach((d) => { d.open = !close; });
+  });
+  // up and down arrows move through the list
+  tree.addEventListener("keydown", (e) => {
+    const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!by) return;
+    const rows = $$("summary, button", tree).filter((el) => el.offsetParent);
+    rows[rows.indexOf(e.target.closest("summary, button")) + by]?.focus();
+    e.preventDefault();
   });
 
   // toggle events don't bubble, so listen in the capture phase
   tree.addEventListener("toggle", (e) => {
     const dir = e.target.dataset.dir;
     if (dir && !view.filter) view.closed[e.target.open ? "delete" : "add"](dir);
+    renderFold();
   }, true);
-  $("#copyBtn").addEventListener("click", (e) => copyText(textOf(view.selected), e.currentTarget));
+  $("#copyBtn").addEventListener("click", () => copyText(textOf(view.selected), "File copied"));
   $("#saveFileBtn").addEventListener("click", () =>
     saveAs(new Blob([textOf(view.selected)], { type: "application/octet-stream" }), view.selected.split("/").pop()));
   $("#wrapBtn").addEventListener("click", (e) => {
@@ -3242,17 +3527,22 @@ function initPreview() {
   $("#revertBtn").addEventListener("click", () => {
     delete edits[view.keys[view.selected]];
     refreshPreview();
+    toast("Your edits were removed", undoLast);
   });
   $("#skipBtn").addEventListener("click", () => {
     const key = view.keys[view.selected];
     if (isOwn(key)) {
+      const gone = view.selected;
       delete ownFiles[key.slice(4)]; // Undo brings it back
       view.editing = false;
       refreshPreview();
+      toast(`Deleted ${gone}`, undoLast);
       return;
     }
+    const name = view.selected, back = skipped.includes(key);
     skipped = skipped.includes(key) ? skipped.filter((k) => k !== key) : [...skipped, key];
     refreshPreview(); // the README tree lists only the files that are kept
+    toast(back ? `${name} is back in the project` : `${name} is left out`, undoLast);
   });
   if (phone.matches) $("#wrapBtn").click();
 }
@@ -3287,7 +3577,7 @@ function initNewFile() {
     view.keys[path] = `own:${ownKey(c, path)}`; // so the refresh keeps it selected
     view.editing = true;
     refreshPreview();
-    $("#preview").classList.add("show-file");
+    showFile();
     $("#fileEdit").focus();
   });
 }
@@ -3313,6 +3603,37 @@ function initDivider() {
     if (by) { e.preventDefault(); set(Number(bar.getAttribute("aria-valuenow")) + by); }
   });
   bar.addEventListener("dblclick", () => set(42));
+}
+
+/* The other rows move around the dragged one: taking that one out of the page
+ * would end its pointer capture. */
+function initStepDrag(list) {
+  let row = null;
+  list.addEventListener("pointerdown", (e) => {
+    const grip = e.target.closest(".st-grip");
+    if (!grip || e.button) return;
+    e.preventDefault();
+    row = grip.closest(".step-row");
+    grip.setPointerCapture(e.pointerId);
+    row.classList.add("dragging");
+  });
+  list.addEventListener("pointermove", (e) => {
+    if (!row) return;
+    const before = row.previousElementSibling, after = row.nextElementSibling;
+    const middle = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
+    if (before && e.clientY < middle(before)) row.after(before);
+    else if (after && e.clientY > middle(after)) row.before(after);
+  });
+  const drop = () => {
+    if (!row) return;
+    row = null;
+    const order = $$(".step-row", list).map((r) => r.dataset.step);
+    steps.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    renderStepRows();
+    refreshPreview();
+  };
+  list.addEventListener("pointerup", drop);
+  list.addEventListener("pointercancel", drop);
 }
 
 function initSteps() {
@@ -3358,7 +3679,9 @@ function initSteps() {
       ($(`[data-move="${btn.dataset.move}"]:not(:disabled)`, row) || $("[data-move]:not(:disabled)", row)).focus();
     }
     refreshPreview();
+    if ("remove" in btn.dataset) toast("Step removed", undoLast);
   });
+  initStepDrag(list);
   $("#addStepBtn").addEventListener("click", () => {
     let n = 1;
     while (steps.some((s) => s.id === `x${n}`)) n++;
@@ -3383,7 +3706,7 @@ function initTools() {
 
   $$(".menu").forEach((menu) => {
     document.addEventListener("click", (e) => {
-      if (menu.open && (!menu.contains(e.target) || e.target.closest("button"))) menu.open = false;
+      if (menu.open && (!menu.contains(e.target) || e.target.closest("button, a"))) menu.open = false;
     });
     menu.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -3394,14 +3717,6 @@ function initTools() {
   $("#checksList").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-goto]");
     if (btn) goTo(btn.dataset.goto);
-  });
-  $$("#cfgForm .sec").forEach((sec) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "linkish";
-    btn.dataset.reset = "";
-    btn.addEventListener("click", () => resetSection(sec));
-    $(".sec-body", sec).append(btn);
   });
   // a pasted list, or a block of library() calls, becomes one row per package
   $("#customPkgList").addEventListener("paste", (e) => {
@@ -3453,8 +3768,13 @@ function initTools() {
 }
 
 function initPersistence() {
-  $("#shareLinkBtn").addEventListener("click", (e) =>
-    copyText(`${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`, e.currentTarget));
+  $("#shareLinkBtn").addEventListener("click", () =>
+    copyText(`${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`, "Link copied"));
+  $("#copyAllBtn").addEventListener("click", () => {
+    const files = Object.entries(buildFiles(readConfig())).filter(([path]) => !isKeep(path));
+    const text = files.map(([path, body]) => `## ${path}\n\n\`\`\`\`\n${body.trimEnd()}\n\`\`\`\`\n`).join("\n");
+    void copyText(text, `${files.length} files copied`);
+  });
 
   $("#exportCfgBtn").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(getFormState(), null, 2)], { type: "application/json" });
@@ -3483,6 +3803,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderToggles();
   renderPackages();
   initFieldResets();
+  initSectionFeet();
   initJump();
   initTheme();
   initPreview();
@@ -3490,6 +3811,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSteps();
   initTools();
   initPanes();
+  initGo();
   renderStepRows();
 
   // restore a previous setup: a share link wins over the autosave
@@ -3518,9 +3840,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#downloadBtn").addEventListener("click", downloadZip);
   $("#resetBtn").addEventListener("click", () => {
-    if (!confirm("Clear this setup and start over?")) return;
+    const was = project;
     resetForm();
     refreshPreview();
+    toast("Setup cleared", () => { project = was; undoLast(); });
   });
   $$(".preset").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
   [["#addVarBtn", addVarRow, "#customVarList"], ["#addFolderBtn", addFolderRow, "#customFolderList"],

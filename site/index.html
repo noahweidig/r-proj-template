@@ -27,14 +27,93 @@
   <script src="account.js" defer></script>
 </head>
 <body>
+  <!-- Icons from Lucide 1.98.0 (vendor/lucide-LICENSE.txt), except i-github -->
+  <svg hidden>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-archive-restore" viewBox="0 0 24 24"><path d="M12 13v8"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="m9 16 3-3 3 3"/><rect x="2" y="3" width="20" height="5" rx="1"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"/><path d="m16 9-5.5 5.5L8 12"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-bookmark-x" viewBox="0 0 24 24"><path d="m14.5 7.5-5 5"/><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/><path d="m9.5 7.5 5 5"/></symbol>
+    <symbol id="i-chart-column" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-chevrons-down-up" viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></symbol>
+    <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+    <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+    <symbol id="i-container" viewBox="0 0 24 24"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-copy-plus" viewBox="0 0 24 24"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></symbol>
+    <symbol id="i-file-braces" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"/><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"/></symbol>
+    <symbol id="i-file-chart-column" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 18v-1"/><path d="M12 18v-6"/><path d="M16 18v-3"/></symbol>
+    <symbol id="i-file-code" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 12.5 8 15l2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/></symbol>
+    <symbol id="i-file-cog" viewBox="0 0 24 24"><path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/><path d="M20 8v12a2 2 0 0 1-2 2h-4.182"/><path d="m3.305 19.53.923-.382"/><path d="M4 10.592V4a2 2 0 0 1 2-2h8"/><path d="m4.228 16.852-.924-.383"/><path d="m5.852 15.228-.383-.923"/><path d="m5.852 20.772-.383.924"/><path d="m8.148 15.228.383-.923"/><path d="m8.53 21.696-.382-.924"/><path d="m9.773 16.852.922-.383"/><path d="m9.773 19.148.922.383"/><circle cx="7" cy="18" r="3"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/></symbol>
+    <symbol id="i-file-search" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3 15 18"/></symbol>
+    <symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-folder-input" viewBox="0 0 24 24"><path d="M2 13h8"/><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="m7 16 3-3-3-3"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-folder-tree" viewBox="0 0 24 24"><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z"/><path d="M3 5a2 2 0 0 0 2 2h3"/><path d="M3 3v13a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-grip-vertical" viewBox="0 0 24 24"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
+    <symbol id="i-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-redo-2" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></symbol>
+    <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+    <symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></symbol>
+    <symbol id="i-variable" viewBox="0 0 24 24"><path d="M8 21s-4-3-4-9 4-9 4-9"/><path d="M16 3s4 3 4 9-4 9-4 9"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/></symbol>
+    <symbol id="i-workflow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
+    <symbol id="i-wrap-text" viewBox="0 0 24 24"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  </svg>
   <header class="top">
-    <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>R Project Template</a>
+    <a class="brand" href="#top"><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>R Project Template</a>
     <nav aria-label="Main">
+      <button id="goTopBtn" class="go-top wide" type="button" data-go aria-keyshortcuts="Control+K Meta+K"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Go to <kbd>Ctrl K</kbd></button>
       <a class="wide" href="#order">How it runs</a>
       <a class="wide" href="#faq">Questions</a>
       <a id="acctLink" class="acct-link" href="#projects"><img id="acctPic" alt="" width="26" height="26" hidden /><span id="acctLinkText">Sign in</span></a>
-      <a class="icon-btn wide" href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
-      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"><svg class="ic ti-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <a class="icon-btn wide" href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg></a>
+      <button id="themeToggle" class="icon-btn wide" type="button" aria-label="Switch theme"><svg class="ic ti-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic ti-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      <details id="siteMenu" class="menu">
+        <summary class="icon-btn" aria-label="Menu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></summary>
+        <div>
+          <a href="#order"><svg class="ic" aria-hidden="true"><use href="#i-workflow"/></svg>How it runs</a>
+          <a href="#faq"><svg class="ic" aria-hidden="true"><use href="#i-circle-help"/></svg>Questions</a>
+          <a href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Source on GitHub</a>
+          <button type="button" id="themeMenuBtn"><svg class="ic ti-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic ti-sun" aria-hidden="true"><use href="#i-sun"/></svg>Switch theme</button>
+        </div>
+      </details>
     </nav>
   </header>
 
@@ -45,11 +124,11 @@
       <p>Pick a starting point and change what you need. Then download it, or push it straight to a new GitHub repository.</p>
     </div>
     <div class="presets" role="group" aria-label="Starting points">
-      <button type="button" class="preset" data-preset="spatial" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4zM8 2v16M16 6v16"/></svg><b>Spatial</b><span>sf, terra, CRS settings and a targets pipeline</span></button>
-      <button type="button" class="preset" data-preset="tabular" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-6M12 20V4M18 20V10"/></svg><b>Tabular</b><span>tidyverse and targets, with tests and linting</span></button>
-      <button type="button" class="preset" data-preset="minimal" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><b>Minimal</b><span>2 packages, 4 scripts and run.R</span></button>
-      <button type="button" class="preset" data-preset="full" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><b>Everything</b><span>Adds Docker, Codespaces, citation and community files</span></button>
-      <button type="button" class="preset" data-preset="mine" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><b>Yours</b><span>The setup you saved in this browser</span></button>
+      <button type="button" class="preset" data-preset="spatial" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><b>Spatial</b><span>sf, terra, CRS settings and a targets pipeline</span></button>
+      <button type="button" class="preset" data-preset="tabular" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-chart-column"/></svg><b>Tabular</b><span>tidyverse and targets, with tests and linting</span></button>
+      <button type="button" class="preset" data-preset="minimal" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><b>Minimal</b><span>2 packages, 4 scripts and run.R</span></button>
+      <button type="button" class="preset" data-preset="full" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><b>Everything</b><span>Adds Docker, Codespaces, citation and community files</span></button>
+      <button type="button" class="preset" data-preset="mine" aria-pressed="false" hidden><svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg><b>Yours</b><span>The setup you saved in this browser</span></button>
     </div>
   </section>
 
@@ -58,19 +137,20 @@
       <div class="form-head">
         <h2>Configure</h2>
         <div class="tools">
-          <button type="button" id="undoBtn" class="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-          <button type="button" id="redoBtn" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-          <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup" aria-label="Copy link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="lbl">Copy link</span></button>
+          <button type="button" id="undoBtn" class="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg></button>
+          <button type="button" id="redoBtn" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="ic" aria-hidden="true"><use href="#i-redo-2"/></svg></button>
+          <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup" aria-label="Copy link"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span class="lbl">Copy link</span></button>
           <details id="moreMenu" class="menu">
-            <summary class="btn btn-sm">More</summary>
+            <summary class="btn btn-sm">More<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
             <div>
-              <button type="button" id="exportCfgBtn">Export as JSON</button>
-              <button type="button" id="importCfgBtn">Import from JSON</button>
-              <button type="button" id="minePresetBtn" title="Everything except the project name, description and edited files">Save as my starting point</button>
-              <button type="button" id="dropPresetBtn" hidden>Remove my starting point</button>
-              <button type="button" id="expandBtn">Open all sections</button>
-              <button type="button" id="collapseBtn">Close all sections</button>
-              <button type="button" id="resetBtn">Reset everything</button>
+              <button type="button" id="copyAllBtn"><svg class="ic" aria-hidden="true"><use href="#i-files"/></svg>Copy all files as text</button>
+              <button type="button" id="exportCfgBtn"><svg class="ic" aria-hidden="true"><use href="#i-file-braces"/></svg>Export as JSON</button>
+              <button type="button" id="importCfgBtn"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Import from JSON</button>
+              <button type="button" id="minePresetBtn" title="Everything except the project name, description and edited files"><svg class="ic" aria-hidden="true"><use href="#i-bookmark"/></svg>Save as my starting point</button>
+              <button type="button" id="dropPresetBtn" hidden><svg class="ic" aria-hidden="true"><use href="#i-bookmark-x"/></svg>Remove my starting point</button>
+              <button type="button" id="expandBtn"><svg class="ic" aria-hidden="true"><use href="#i-chevrons-up-down"/></svg>Open all sections</button>
+              <button type="button" id="collapseBtn"><svg class="ic" aria-hidden="true"><use href="#i-chevrons-down-up"/></svg>Close all sections</button>
+              <button type="button" id="resetBtn"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Reset everything</button>
             </div>
           </details>
           <button type="button" id="saveBtn" class="btn btn-sm btn-primary" title="Save this setup to your account">Save</button>
@@ -85,7 +165,7 @@
       </div>
       <p id="findNone" class="empty" role="status" hidden>No setting matches that. Other CRAN packages can be added under Packages.</p>
         <details class="sec" data-sec="project" open>
-          <summary><h3>Project</h3><span class="sec-sum" id="sum-project"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg>Project</h3><span class="sec-sum" id="sum-project"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <label class="field"><span>Project name <em>required</em></span>
             <input id="projName" type="text" placeholder="my-spatial-analysis" required /><small>Folder: <code id="slugEcho">my-project</code></small></label>
@@ -99,12 +179,12 @@
           <div class="group" data-find="co-authors contributors people">
             <p class="sub">Co-authors</p>
             <div id="coauthorList" class="custom-list"></div>
-            <button type="button" id="addAuthorBtn" class="btn btn-sm">Add co-author</button>
+            <button type="button" id="addAuthorBtn" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add co-author</button>
           </div>
           </div>
         </details>
         <details class="sec" data-sec="packages" open>
-          <summary><h3>Packages</h3><span class="sec-sum" id="sum-packages"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Packages</h3><span class="sec-sum" id="sum-packages"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="type"></div>
           <div class="row tight" id="crsFs"><label class="field"><span>Projected CRS (EPSG)</span>
@@ -114,11 +194,11 @@
           <div class="group" data-find="custom other cran github">
             <div><p class="sub">Other packages</p><small>A CRAN name, or <code>owner/repo</code> for GitHub. You can paste a list or your <code>library()</code> lines.</small></div>
             <div id="customPkgList" class="custom-list"></div>
-            <div class="tools"><button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button><button type="button" id="readPkgBtn" class="btn btn-sm" title="Finds the packages used in .R, .Rmd, .qmd and DESCRIPTION files. The files stay on your computer.">Find in my files</button></div>
+            <div class="tools"><button type="button" id="addPkgBtn" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add package</button><button type="button" id="readPkgBtn" class="btn btn-sm" title="Finds the packages used in .R, .Rmd, .qmd and DESCRIPTION files. The files stay on your computer."><svg class="ic" aria-hidden="true"><use href="#i-file-search"/></svg>Find in my files</button></div>
             <input type="file" id="readPkgFile" multiple accept=".R,.r,.Rmd,.rmd,.qmd,.txt,text/plain" aria-label="R files or a DESCRIPTION file" hidden />
             <output id="readPkgMsg" class="msg"></output>
           </div>
-          <div class="group" id="attachGroup" data-find="attach load install library masking">
+          <div class="group adv" id="attachGroup" data-find="attach load install library masking">
             <div><p class="sub">Load with <code>library()</code></p><small>Turn one off to install it only, and call it as <code>pkg::function()</code>.</small></div>
             <fieldset id="attachList" class="pkg-group" aria-label="Packages to load"></fieldset>
           </div>
@@ -129,15 +209,15 @@
           </div>
         </details>
         <details class="sec" data-sec="pipeline" open>
-          <summary><h3>Pipeline</h3><span class="sec-sum" id="sum-pipeline"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-workflow"/></svg>Pipeline</h3><span class="sec-sum" id="sum-pipeline"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div class="group" data-find="steps scripts order rename reorder">
             <p class="sub">Steps, in the order they run</p>
             <ol id="stepList" class="step-list"></ol>
-            <button type="button" id="addStepBtn" class="btn btn-sm">Add step</button>
+            <button type="button" id="addStepBtn" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add step</button>
           </div>
           <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field"><span>Numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select><small>For scripts and folders</small></label></div>
-          <div class="row"><label class="field"><span>Starter code</span><select id="starter"><option value="template">Commented-out templates</option><option value="example">Working example</option><option value="blank">Headings only</option></select><small>The example runs on data that ships with R or sf</small></label><label class="field"><span>Script headers</span><select id="scriptHeader"><option value="full">Full block</option><option value="short">One line</option><option value="none">None</option></select></label></div>
+          <div class="row"><label class="field"><span>Starter code</span><select id="starter"><option value="template">Commented-out templates</option><option value="example">Working example</option><option value="blank">Headings only</option></select><small>The example runs on data that ships with R or sf</small></label><label class="field adv"><span>Script headers</span><select id="scriptHeader"><option value="full">Full block</option><option value="short">One line</option><option value="none">None</option></select></label></div>
           <div data-toggles="pipeline"></div>
           <div class="row" id="targetsFields"><label class="field"><span>When a target fails</span><select id="tarError"><option value="stop">Stop</option><option value="continue">Run the other targets</option><option value="null">Use NULL and go on</option></select></label><label class="field"><span>Targets run at once</span><input id="tarWorkers" type="number" value="1" min="1" max="64" step="1" /><small>More than 1 uses crew</small></label></div>
           <div class="row"><label class="field"><span>Random seed</span>
@@ -145,7 +225,7 @@
           </div>
         </details>
         <details class="sec" data-sec="folders" data-short="Folders">
-          <summary><h3>Folder names</h3><span class="sec-sum" id="sum-folders"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-folder-tree"/></svg>Folder names</h3><span class="sec-sum" id="sum-folders"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div class="row"><label class="field"><span>Data</span><input id="dirData" type="text" value="data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Scripts</span><input id="dirScripts" type="text" value="scripts" autocapitalize="none" spellcheck="false" /></label></div>
           <div class="row"><label class="field"><span>Raw data, inside Data</span><input id="dirRaw" type="text" value="raw_data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Clean data, inside Data</span><input id="dirClean" type="text" value="clean_data" autocapitalize="none" spellcheck="false" /></label></div>
@@ -154,24 +234,24 @@
           </div>
         </details>
         <details class="sec" data-sec="report" data-short="Report">
-          <summary><h3>Report and figures</h3><span class="sec-sum" id="sum-report"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-file-chart-column"/></svg>Report and figures</h3><span class="sec-sum" id="sum-report"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="report"></div>
           <div id="reportFields" class="group">
             <div class="row tight"><label class="field"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label><label class="field"><span>Report file name</span><input id="reportName" type="text" value="report_data" autocapitalize="none" spellcheck="false" /></label></div>
-            <div class="row tight" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label><span id="tocField"><label class="field"><span>Contents depth</span><input id="qTocDepth" type="number" value="3" min="1" max="6" step="1" /><small>Heading levels to list</small></label></span><span id="tocSideField"><label class="field"><span>Contents position</span><select id="qTocSide"><option value="right">Right</option><option value="left">Left</option><option value="body">Above the text</option></select></label></span></div>
-            <div class="row tight" id="pdfFields"><label class="field"><span>PDF paper</span><select id="pdfPaper"><option value="">Default</option><option value="a4">A4</option><option value="letter">Letter</option></select></label><label class="field"><span>PDF text size</span><select id="pdfFont"><option value="">Default</option><option value="10pt">10 pt</option><option value="11pt">11 pt</option><option value="12pt">12 pt</option></select></label><label class="field"><span>PDF margin (in)</span><input id="pdfMargin" type="number" value="" min="0.25" max="3" step="0.05" /><small>Empty keeps the default</small></label></div>
-            <label class="field"><span>Extra report sections</span>
+            <div class="row tight" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label><span id="tocField" class="adv"><label class="field"><span>Contents depth</span><input id="qTocDepth" type="number" value="3" min="1" max="6" step="1" /><small>Heading levels to list</small></label></span><span id="tocSideField" class="adv"><label class="field"><span>Contents position</span><select id="qTocSide"><option value="right">Right</option><option value="left">Left</option><option value="body">Above the text</option></select></label></span></div>
+            <div class="row tight adv" id="pdfFields"><label class="field"><span>PDF paper</span><select id="pdfPaper"><option value="">Default</option><option value="a4">A4</option><option value="letter">Letter</option></select></label><label class="field"><span>PDF text size</span><select id="pdfFont"><option value="">Default</option><option value="10pt">10 pt</option><option value="11pt">11 pt</option><option value="12pt">12 pt</option></select></label><label class="field"><span>PDF margin (in)</span><input id="pdfMargin" type="number" value="" min="0.25" max="3" step="0.05" /><small>Empty keeps the default</small></label></div>
+            <label class="field adv"><span>Extra report sections</span>
             <textarea id="qSections" rows="2" placeholder="Discussion&#10;Limitations"></textarea><small>One heading per line, added after the figures</small></label>
           </div>
           <div class="row tight"><label class="field"><span>ggplot2 theme</span><select id="plotTheme"><option value="minimal">Minimal</option><option value="bw">Black and white</option><option value="classic">Classic</option><option value="light">Light</option><option value="void">Void</option></select></label><label class="field"><span>Plot text size</span><input id="plotBase" type="number" value="13" min="6" max="40" step="1" /></label></div>
-          <div class="row tight"><label class="field"><span>Colors</span><select id="figPalette"><option value="default">ggplot2 default</option><option value="viridis">Viridis</option><option value="okabe">Okabe-Ito, for groups</option></select><small>The last 2 suit color-blind readers</small></label><label class="field"><span>Legend</span><select id="figLegend"><option value="right">Right</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="none">Hidden</option></select></label></div>
+          <div class="row tight adv"><label class="field"><span>Colors</span><select id="figPalette"><option value="default">ggplot2 default</option><option value="viridis">Viridis</option><option value="okabe">Okabe-Ito, for groups</option></select><small>The last 2 suit color-blind readers</small></label><label class="field"><span>Legend</span><select id="figLegend"><option value="right">Right</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="none">Hidden</option></select></label></div>
           <div class="row tight"><label class="field"><span>Figure format</span><select id="figFormat"><option value="png">PNG</option><option value="pdf">PDF</option><option value="tiff">TIFF</option><option value="jpeg">JPEG</option></select></label><label class="field"><span>Resolution (dpi)</span><input id="figDpi" type="number" value="300" min="72" max="1200" step="1" /></label></div>
           <div class="row tight"><label class="field"><span>Figure width (in)</span><input id="figWidth" type="number" value="10" min="1" max="50" step="0.1" /></label><label class="field"><span>Figure height (in)</span><input id="figHeight" type="number" value="7" min="1" max="50" step="0.1" /></label></div>
           </div>
         </details>
         <details class="sec" data-sec="env">
-          <summary><h3>Environment</h3><span class="sec-sum" id="sum-env"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-container"/></svg>Environment</h3><span class="sec-sum" id="sum-env"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="env"></div>
           <div class="row"><label class="field"><span>Minimum R version</span>
@@ -180,33 +260,33 @@
           <div class="group" id="rprofileFields">
           <label class="field"><span>Environment variables</span>
             <textarea id="envVars" rows="2" placeholder="DATA_API_KEY" autocapitalize="none" spellcheck="false"></textarea><small>Names only, one per line. Keep the values in .Renviron.local, which stays out of Git.</small></label>
-          <label class="field"><span>R warnings</span><select id="rWarn"><option value="">R default, shown at the end</option><option value="1">Show as they happen</option><option value="2">Stop with an error</option></select></label>
-          <label class="field"><span>Extra .Rprofile lines</span>
+          <label class="field adv"><span>R warnings</span><select id="rWarn"><option value="">R default, shown at the end</option><option value="1">Show as they happen</option><option value="2">Stop with an error</option></select></label>
+          <label class="field adv"><span>Extra .Rprofile lines</span>
             <textarea id="rprofileExtra" rows="2" placeholder='Sys.setenv(TZ = "UTC")' autocapitalize="none" spellcheck="false"></textarea></label>
           </div>
           <div class="row" id="dockerFields"><label class="field"><span>Docker base image</span><select id="dockerBase"><option value="r-ver">rocker/r-ver, R only</option><option value="tidyverse">rocker/tidyverse</option><option value="verse">rocker/verse, adds TeX</option><option value="geospatial">rocker/geospatial</option></select></label></div>
-          <label class="field" id="aptField"><span>System packages for Docker</span>
+          <label class="field adv" id="aptField"><span>System packages for Docker</span>
             <input id="aptPkgs" type="text" placeholder="libpoppler-cpp-dev jags" autocapitalize="none" spellcheck="false" /><small>Debian names, installed with apt-get</small></label>
           </div>
         </details>
         <details class="sec" data-sec="github" open>
-          <summary><h3>GitHub</h3><span class="sec-sum" id="sum-github"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>GitHub</h3><span class="sec-sum" id="sum-github"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <label class="field"><span>Username or organization</span>
             <input id="ghOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" /><small>Adds CI and Codespaces badges to the README.</small></label>
           <div data-toggles="github"></div>
-          <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label><label class="field"><span>Time limit (minutes)</span><input id="ciTimeout" type="number" value="360" min="5" max="360" step="1" /></label><span id="ciFreqField"><label class="field"><span>Schedule</span><select id="ciFreq"><option value="weekly">Weekly, on Mondays</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></label></span><label class="field"><span>Branches</span><input id="ciBranch" type="text" value="main, master" autocapitalize="none" spellcheck="false" /><small>A push to one of these starts CI</small></label></div>
+          <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label><label class="field adv"><span>Time limit (minutes)</span><input id="ciTimeout" type="number" value="360" min="5" max="360" step="1" /></label><span id="ciFreqField"><label class="field"><span>Schedule</span><select id="ciFreq"><option value="weekly">Weekly, on Mondays</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></label></span><label class="field adv"><span>Branches</span><input id="ciBranch" type="text" value="main, master" autocapitalize="none" spellcheck="false" /><small>A push to one of these starts CI</small></label></div>
           <label class="field" id="lfsField"><span>Files for Git LFS</span>
             <textarea id="lfsPatterns" rows="4" autocapitalize="none" spellcheck="false">*.tif
 *.gpkg
 *.parquet
 *.rds</textarea></label>
-          <label class="field" id="ignoreField"><span>Extra .gitignore lines</span>
+          <label class="field adv" id="ignoreField"><span>Extra .gitignore lines</span>
             <textarea id="ignoreExtra" rows="3" placeholder="*.tif&#10;/scratch/" autocapitalize="none" spellcheck="false"></textarea></label>
           </div>
         </details>
         <details class="sec" data-sec="quality" data-short="Quality">
-          <summary><h3>Code quality</h3><span class="sec-sum" id="sum-quality"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-badge-check"/></svg>Code quality</h3><span class="sec-sum" id="sum-quality"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="quality"></div>
           <div id="styleFields" class="group">
@@ -216,7 +296,7 @@
           </div>
         </details>
         <details class="sec" data-sec="readme">
-          <summary><h3>README</h3><span class="sec-sum" id="sum-readme"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>README</h3><span class="sec-sum" id="sum-readme"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="readme"></div>
           <label class="field"><span>Extra text</span>
@@ -224,26 +304,26 @@
           </div>
         </details>
         <details class="sec" data-sec="sharing" data-short="License">
-          <summary><h3>License and citation</h3><span class="sec-sum" id="sum-sharing"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-scale"/></svg>License and citation</h3><span class="sec-sum" id="sum-sharing"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <label class="field"><span>License</span><select id="license"><option value="MIT">MIT</option><option value="Apache-2.0">Apache-2.0</option><option value="GPL-3.0">GPL-3.0</option><option value="CC-BY-4.0">CC-BY-4.0</option><option value="CC0-1.0">CC0-1.0, public domain</option><option value="none">None</option></select></label>
-          <label class="field" id="holderField"><span>Copyright holder</span>
+          <label class="field adv" id="holderField"><span>Copyright holder</span>
             <input id="licHolder" type="text" placeholder="The authors" /><small>Fill this in if a university or employer owns the work</small></label>
           <div data-toggles="sharing"></div>
           </div>
         </details>
         <details class="sec" data-sec="custom" data-short="Custom">
-          <summary><h3>Custom variables and folders</h3><span class="sec-sum" id="sum-custom"></span></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-variable"/></svg>Custom variables and folders</h3><span class="sec-sum" id="sum-custom"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div class="group" data-find="constants">
           <p class="sub">Constants added to the end of <code>R/config.R</code></p>
           <div id="customVarList" class="custom-list"></div>
-          <button type="button" id="addVarBtn" class="btn btn-sm">Add variable</button>
+          <button type="button" id="addVarBtn" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add variable</button>
           </div>
           <div class="group" data-find="directories">
           <p class="sub">Extra folders in the project root</p>
           <div id="customFolderList" class="custom-list"></div>
-          <button type="button" id="addFolderBtn" class="btn btn-sm">Add folder</button>
+          <button type="button" id="addFolderBtn" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add folder</button>
           </div>
           </div>
         </details>
@@ -255,7 +335,7 @@
         <div class="tree-pane">
           <div class="tree-head">
             <input id="fileFilter" type="search" placeholder="Search files and code" aria-label="Search files and code" />
-            <div class="tools"><button id="newFileBtn" type="button" class="btn btn-sm">New file</button><button id="followBtn" type="button" class="btn btn-sm" aria-pressed="true" title="Open the file that a setting changes">Follow</button></div>
+            <div class="tools"><button id="newFileBtn" type="button" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-file-plus"/></svg>New file</button><button id="followBtn" type="button" class="btn btn-sm" aria-pressed="true" title="Open the file that a setting changes"><svg class="ic" aria-hidden="true"><use href="#i-locate-fixed"/></svg>Follow</button><button id="foldBtn" type="button" class="btn btn-sm" aria-label="Close all folders" title="Close all folders"><svg class="ic" aria-hidden="true"><use href="#i-chevrons-down-up"/></svg></button></div>
             <form id="newFile" autocomplete="off" hidden>
               <input id="newFilePath" type="text" placeholder="R/helpers.R" aria-label="Path of the new file" aria-describedby="newFileMsg" autocapitalize="none" spellcheck="false" />
               <p id="newFileMsg" class="msg bad" role="alert"></p>
@@ -265,7 +345,7 @@
           <nav id="fileTree" class="tree" aria-label="Project files"></nav>
         </div>
         <div class="viewer">
-          <div class="viewer-head"><button id="backBtn" type="button" class="icon-btn" aria-label="Back to the file list"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span id="filePath"></span><button id="prevFileBtn" type="button" class="icon-btn step-file" aria-label="Previous file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button id="nextFileBtn" type="button" class="icon-btn step-file" aria-label="Next file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button><button id="saveFileBtn" type="button" class="btn btn-sm" aria-label="Download this file" title="Download this file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button></div></div>
+          <div class="viewer-head"><button id="backBtn" type="button" class="icon-btn" aria-label="Back to the file list"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><span id="filePath"></span><button id="prevFileBtn" type="button" class="icon-btn step-file" aria-label="Previous file"><svg class="ic" aria-hidden="true"><use href="#i-chevron-up"/></svg></button><button id="nextFileBtn" type="button" class="icon-btn step-file" aria-label="Next file"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-wrap-text"/></svg>Wrap</button><button id="skipBtn" type="button" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-eye-off"/></svg>Leave out</button><button id="editBtn" type="button" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button><button id="saveFileBtn" type="button" class="btn btn-sm" aria-label="Download this file" title="Download this file"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button></div></div>
           <p id="fileNote" class="file-note" hidden><span id="fileNoteText"></span> <button id="diffBtn" type="button" class="linkish">Show changes</button> <button id="revertBtn" type="button" class="linkish">Revert</button></p>
           <pre id="fileView" aria-label="File contents"></pre>
           <textarea id="fileEdit" aria-label="Edit file contents" spellcheck="false" autocapitalize="none" hidden></textarea>
@@ -273,11 +353,12 @@
       </div>
       <div class="ship">
         <p id="formError" role="alert"></p>
-        <fieldset class="seg panes" aria-label="View"><button type="button" data-pane="form" aria-pressed="true">Setup</button><button type="button" data-pane="files" aria-pressed="false">Files</button></fieldset>
+        <fieldset class="seg panes" aria-label="View"><button type="button" data-pane="form" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg><span>Setup</span></button><button type="button" data-pane="files" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Files</span></button></fieldset>
+        <button id="goBtn" type="button" class="btn" data-go aria-label="Go to a section, setting or file"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="short">Go to</span></button>
         <a id="fileCount" class="count" href="#preview">Files</a>
-        <details id="checks" class="menu menu-up" hidden><summary class="btn btn-warn" title="Settings to check"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.01"/></svg><span><span id="checksCount"></span><span class="lbl"> to check</span></span></summary><div id="checksList"></div></details>
-        <button id="downloadBtn" type="button" class="btn" aria-label="Download zip" title="Download zip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span class="lbl">Download zip</span></button>
-        <button id="ghOpenBtn" type="button" class="btn btn-primary" aria-label="Create GitHub repo"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="lbl">Create GitHub repo</span><span class="short">Repo</span></button>
+        <details id="checks" class="menu menu-up" hidden><summary class="btn btn-warn" title="Settings to check"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><span><span id="checksCount"></span><span class="lbl"> to check</span></span><span class="short">Check</span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><div id="checksList"></div></details>
+        <button id="downloadBtn" type="button" class="btn" aria-label="Download zip" title="Download zip"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Download zip</span><span class="short">Zip</span></button>
+        <button id="ghOpenBtn" type="button" class="btn btn-primary" aria-label="Create GitHub repo"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg><span class="lbl">Create GitHub repo</span><span class="short">Repo</span></button>
       </div>
     </section>
   </main>
@@ -286,13 +367,13 @@
     <div id="signedOut">
       <h1>Your projects</h1>
       <p>Sign in to save setups to your account and reopen them on any computer.</p>
-      <button type="button" id="signInBtn" class="btn btn-primary"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Sign in with GitHub</button>
+      <button type="button" id="signInBtn" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-github"/></svg>Sign in with GitHub</button>
       <small>This shares your GitHub username only. Creating repositories asks for its own permission later.</small>
     </div>
     <div id="signedIn" hidden>
       <div class="form-head">
         <h1>Your projects</h1>
-        <button type="button" id="newProjectBtn" class="btn btn-primary">New project</button>
+        <button type="button" id="newProjectBtn" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New project</button>
       </div>
       <div class="list-head">
         <div class="seg" role="radiogroup" aria-label="Show">
@@ -305,7 +386,7 @@
       <p id="projEmpty" class="empty"></p>
       <h2>Account</h2>
       <div class="who"><img id="acctAvatar" alt="" width="40" height="40" /><span>Signed in as <b id="acctLogin"></b></span></div>
-      <div class="tools"><button type="button" id="signOutBtn" class="btn">Sign out</button><button type="button" id="deleteAcctBtn" class="btn btn-bad">Delete account</button></div>
+      <div class="tools"><button type="button" id="signOutBtn" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg>Sign out</button><button type="button" id="deleteAcctBtn" class="btn btn-bad"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg>Delete account</button></div>
     </div>
     <p id="acctMsg" class="msg" role="alert"></p>
   </section>
@@ -318,16 +399,17 @@
   <section id="faq" class="band faq">
     <h2>Questions</h2>
     <div>
-      <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
-      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Show changes compares your version with the generated one. Share links include all of these, so check an edited file for private data before you send one.</p></details>
-      <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
-      <details><summary>Can I reuse my setup?</summary><p>Yes. Under More, pick Save as my starting point. It appears next to the other starting points in this browser, with everything except the project name, description and edited files. An account does the same across computers.</p></details>
-      <details><summary>Can I start from packages I already use?</summary><p>Yes. Under Packages, press Find in my files and pick your .R, .Rmd, .qmd or DESCRIPTION files. Packages you attach with <code>library()</code> are loaded in <code>R/config.R</code>. Packages you only call as <code>pkg::function()</code> are installed without loading. The files are read in your browser and not uploaded.</p></details>
-      <details><summary>Can the report be a web page?</summary><p>Yes. Turn on Publish the report under GitHub. A second workflow renders the HTML report and puts it on GitHub Pages after each push. In the new repository, set Settings, Pages, Source to GitHub Actions first. Anyone can read a Pages site, and private repositories need a paid GitHub plan for it.</p></details>
-      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
-      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited or added by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
-      <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
-      <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. With commented-out templates, the first run mainly tests that the environment installs. Set Starter code to Working example, under Pipeline, and CI runs a small analysis end to end.</p></details>
+      <details><summary>Makefile, run.R or targets?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
+      <details><summary>Can I change the generated files?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Show changes compares your version with the generated one. Share links include all of these, so check an edited file for private data before you send one.</p></details>
+      <details><summary>renv, Docker or a dev container?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
+      <details><summary>How do I find a setting?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Press Go to, or Ctrl+K (⌘K on a Mac), and type a word. It finds sections, settings, files and actions. Settings that few projects change are under Show more settings at the end of each section.</p></details>
+      <details><summary>Can I reuse my setup?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Under More, pick Save as my starting point. It appears next to the other starting points in this browser, with everything except the project name, description and edited files. An account does the same across computers.</p></details>
+      <details><summary>Can I start from packages I already use?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Under Packages, press Find in my files and pick your .R, .Rmd, .qmd or DESCRIPTION files. Packages you attach with <code>library()</code> are loaded in <code>R/config.R</code>. Packages you only call as <code>pkg::function()</code> are installed without loading. The files are read in your browser and not uploaded.</p></details>
+      <details><summary>Can the report be a web page?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Turn on Publish the report under GitHub. A second workflow renders the HTML report and puts it on GitHub Pages after each push. In the new repository, set Settings, Pages, Source to GitHub Actions first. Anyone can read a Pages site, and private repositories need a paid GitHub plan for it.</p></details>
+      <details><summary>What does this page send over the network?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
+      <details><summary>What does an account store?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited or added by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
+      <details><summary>What happens to my GitHub token?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
+      <details><summary>Will the first GitHub Actions run work?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. With commented-out templates, the first run mainly tests that the environment installs. Set Starter code to Working example, under Pipeline, and CI runs a small analysis end to end.</p></details>
     </div>
   </section>
 
@@ -336,6 +418,14 @@
     <a href="https://github.com/noahweidig/r-proj-template/issues" target="_blank" rel="noopener">Report a problem</a>
     <a href="https://github.com/noahweidig/r-proj-template/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
   </footer>
+
+  <dialog id="goDialog" class="go" aria-label="Go to">
+    <div class="go-head"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="goInput" type="search" placeholder="Section, setting, file or action" aria-label="Go to a section, setting, file or action" autocomplete="off" autocapitalize="none" spellcheck="false" /><button type="button" id="goClose" class="icon-btn" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <output id="goCount" class="unseen"></output>
+    <div id="goList"></div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden><output id="toastText"></output><button type="button" id="toastUndo" class="linkish"><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button></div>
 
   <dialog id="deleteDialog" aria-labelledby="deleteTitle">
     <form id="deleteForm" class="done" autocomplete="off">
@@ -349,7 +439,7 @@
   </dialog>
 
   <dialog id="ghDialog" aria-labelledby="ghTitle">
-    <div class="dlg-head"><h2 id="ghTitle">Create a GitHub repository</h2><button type="button" id="ghClose" class="icon-btn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="dlg-head"><h2 id="ghTitle">Create a GitHub repository</h2><button type="button" id="ghClose" class="icon-btn" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
     <div id="ghSetup">
       <div class="row">
@@ -398,7 +488,7 @@
       <div id="paneCli" role="tabpanel" aria-labelledby="tabCli" hidden>
         <p>No token needed if you already use <a href="https://cli.github.com" target="_blank" rel="noopener"><code>gh</code></a>. Download the zip, then run this in the same folder.</p>
         <pre id="ghCli" class="cli"></pre>
-        <div class="tools"><button type="button" id="ghCliZip" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download zip</button><button type="button" id="ghCliCopy" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy commands</button></div>
+        <div class="tools"><button type="button" id="ghCliZip" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Download zip</button><button type="button" id="ghCliCopy" class="btn btn-primary"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy commands</button></div>
       </div>
     </div>
 
