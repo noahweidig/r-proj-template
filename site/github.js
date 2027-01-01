@@ -377,7 +377,7 @@ function showDone(repo, c, topicsFailed) {
   ].filter(Boolean).join(" ");
   $("#ghDoneRepo").href = url;
   $("#ghDoneActions").href = `${url}/actions`;
-  $("#ghDoneActions").hidden = !c.github;
+  $("#ghDoneActions").hidden = !c.github || !isKept(c, ".github/workflows/ci.yml");
   $("#ghDoneSpace").href = `https://codespaces.new/${repo.full_name}`;
   $("#ghDoneSpace").hidden = !c.devcontainer;
   $("#ghClone").textContent = `git clone ${url}.git`;

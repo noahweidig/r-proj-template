@@ -34,12 +34,20 @@ site/
 - `PACKAGES` — the package catalogue (order = load order in `R/config.R`).
 - `TOGGLES` — every on/off option, grouped; rendered into the form.
 - `PRESETS` — named starting points that patch the form.
+- `steps`, `edits`, `skipped` — setup that has no form field of its own: the
+  pipeline step list, hand-edited files, and files left out.
 - `readConfig()` — reads the form into a plain config object `c`.
 - `gen*()` functions — one per generated file (`genConfig`, `genReadme`,
   `genMakefile`, `genTargetsFile`, …). Each returns file **text**.
-- `buildTree()` — the ASCII tree written into the generated README.
-- `buildFiles(c)` — assembles the `{ path: content }` map that becomes the zip.
-- `refreshPreview()` — shows `buildFiles` output in the file browser.
+- `buildTree()` — the ASCII tree in the generated README, drawn from the files
+  that are written.
+- `generateFiles(c)` — every file the settings ask for, as `{ path: content }`.
+- `buildFiles(c)` — the same map with edits applied and left-out files removed.
+  The zip and the GitHub push both use it.
+- `fileKey()` — the name `edits` and `skipped` are stored under. It stays the
+  same when a folder, step or numbering style is renamed.
+- `refreshPreview()` — shows the files in the file browser, autosaves, and
+  records an undo step.
 - `downloadZip()` — zips `buildFiles` output and triggers the download.
 
 ### How `github.js` publishes
@@ -74,7 +82,8 @@ The same function has the account routes, listed at the top of
 - The session token is in `localStorage`, because the function is on another
   site and browsers block its cookies. Any page on `noahweidig.com` can read it.
   The database has only its SHA-256 hash.
-- A saved project is the `getFormState()` JSON. `project` in `app.js` links the
+- A saved project is the `getFormState()` JSON, including hand-edited files. The
+  function rejects a setup over 64 KB. `project` in `app.js` links the
   form to it, and is stored inside the autosave so the two always match.
 - Saving is last-write-wins when a project is open on 2 devices.
 

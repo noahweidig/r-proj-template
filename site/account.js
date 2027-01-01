@@ -170,6 +170,7 @@ async function openProject(id) {
   resetForm(); // fields added since the project was saved get their defaults
   applyFormState(p.config);
   setProject({ id, saved: currentState() });
+  clearHistory();
   refreshPreview();
 }
 

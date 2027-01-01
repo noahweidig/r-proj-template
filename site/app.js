@@ -14,6 +14,8 @@ const SVG_ATTRS =
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const CHECK_SVG =
   `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+const UP_SVG = `<svg ${SVG_ATTRS}><path d="m6 15 6-6 6 6"/></svg>`;
+const DOWN_SVG = `<svg ${SVG_ATTRS}><path d="m6 9 6 6 6-6"/></svg>`;
 const X_SVG =
   `<svg ${SVG_ATTRS}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
@@ -22,27 +24,38 @@ const X_SVG =
  * paths are available immediately; the rest are tidyverse-friendly by design.
  * ----------------------------------------------------------------------- */
 const PACKAGES = [
-  { id: "here",      label: "here",      comment: "robust relative paths",      core: true  },
-  { id: "tidyverse", label: "tidyverse", comment: "data wrangling & plotting",  core: true  },
-  { id: "vroom",     label: "vroom",     comment: "fast tidy read/write of delimited files", core: true },
-  { id: "janitor",   label: "janitor",   comment: "column name cleaning",       core: true  },
-  { id: "glue",      label: "glue",      comment: "string interpolation" },
-  { id: "fs",        label: "fs",        comment: "tidy file-system ops" },
-  { id: "conflicted",label: "conflicted",comment: "force explicit conflict choices" },
-  { id: "future",    label: "future",    comment: "parallel/async evaluation" },
-  { id: "furrr",     label: "furrr",     comment: "parallel purrr::map()" },
-  { id: "arrow",     label: "arrow",     comment: "parquet / larger-than-RAM data" },
-  { id: "DBI",       label: "DBI",       comment: "database connections" },
-  { id: "googledrive",label:"googledrive",comment: "read/write files on Google Drive" },
-  { id: "gt",        label: "gt",        comment: "publication-ready tables" },
-  { id: "plotly",    label: "plotly",    comment: "interactive charts" },
-  { id: "patchwork", label: "patchwork", comment: "compose ggplots with + / |" },
-  { id: "cowplot",   label: "cowplot",   comment: "arrange & annotate ggplots" },
-  { id: "checkmate", label: "checkmate", comment: "fast argument validation" },
-  { id: "sf",        label: "sf",        comment: "vector spatial data",        spatial: true },
-  { id: "terra",     label: "terra",     comment: "raster spatial data",        spatial: true },
-  { id: "leaflet",   label: "leaflet",   comment: "interactive web maps",       spatial: true },
-];
+  { id: "here",      comment: "robust relative paths",      core: true, group: "Essentials" },
+  { id: "tidyverse", comment: "data wrangling & plotting",  core: true, group: "Essentials" },
+  { id: "vroom",     comment: "fast tidy read/write of delimited files", core: true, group: "Essentials" },
+  { id: "janitor",   comment: "column name cleaning",       core: true, group: "Essentials" },
+  { id: "glue",      comment: "string interpolation",       group: "Essentials" },
+  { id: "fs",        comment: "tidy file-system ops",       group: "Essentials" },
+  { id: "conflicted",comment: "force explicit conflict choices", group: "Essentials" },
+  { id: "future",    comment: "parallel/async evaluation",  group: "Programming" },
+  { id: "furrr",     comment: "parallel purrr::map()",      group: "Programming" },
+  { id: "arrow",     comment: "parquet / larger-than-RAM data", group: "Data access" },
+  { id: "DBI",       comment: "database connections",       group: "Data access" },
+  { id: "duckdb",    comment: "in-process analytical database", group: "Data access" },
+  { id: "readxl",    comment: "read Excel files",           group: "Data access" },
+  { id: "haven",     comment: "read SPSS, Stata and SAS files", group: "Data access" },
+  { id: "httr2",     comment: "call web APIs",              group: "Data access" },
+  { id: "googledrive",comment: "read/write files on Google Drive", group: "Data access" },
+  { id: "broom",     comment: "model output as tidy tables", group: "Modeling" },
+  { id: "lme4",      comment: "mixed-effects models",       group: "Modeling" },
+  { id: "mgcv",      comment: "generalized additive models", group: "Modeling" },
+  { id: "tidymodels",comment: "modeling and machine learning", group: "Modeling" },
+  { id: "gt",        comment: "publication-ready tables",   group: "Tables and figures" },
+  { id: "plotly",    comment: "interactive charts",         group: "Tables and figures" },
+  { id: "patchwork", comment: "compose ggplots with + / |", group: "Tables and figures" },
+  { id: "cowplot",   comment: "arrange & annotate ggplots", group: "Tables and figures" },
+  { id: "ggrepel",   comment: "plot labels that don't overlap", group: "Tables and figures" },
+  { id: "checkmate", comment: "fast argument validation",   group: "Programming" },
+  { id: "sf",        comment: "vector spatial data",        spatial: true, core: true, group: "Spatial" },
+  { id: "terra",     comment: "raster spatial data",        spatial: true, core: true, group: "Spatial" },
+  { id: "leaflet",   comment: "interactive web maps",       spatial: true, core: true, group: "Spatial" },
+  { id: "tidyterra", comment: "terra rasters in ggplot2",   spatial: true, group: "Spatial" },
+  { id: "tmap",      comment: "thematic maps",              spatial: true, group: "Spatial" },
+].map((p) => ({ ...p, label: p.id }));
 
 /* ── on/off options ──────────────────────────────────────────────────────
  * Rendered into [data-toggles="<group>"]. `id` is also the saved-state key.
@@ -53,8 +66,15 @@ const TOGGLES = {
   ],
   pipeline: [
     { id: "useTargets", label: "targets", hint: "Reruns only the steps whose inputs changed" },
-    { id: "useQuarto", label: "Quarto report", hint: "A report document as the last step", on: true },
     { id: "useSessionInfo", label: "Session log", hint: "Writes sessionInfo() on every run" },
+  ],
+  report: [
+    { id: "useQuarto", label: "Quarto report", hint: "A report document as the last step", on: true },
+    { id: "qToc", label: "Table of contents", hint: "Lists the headings at the start", on: true, needs: "useQuarto" },
+    { id: "qNumber", label: "Numbered headings", hint: "1, 1.1, 1.2 and so on", needs: "useQuarto" },
+    { id: "qEcho", label: "Show code", hint: "Prints each chunk's code in the report", needs: "useQuarto" },
+    { id: "qFold", label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
+    { id: "qEmbed", label: "Single HTML file", hint: "Images and styles go inside the file, so you can email it", needs: "useQuarto" },
   ],
   env: [
     { id: "useRenv", label: "renv", hint: "Pins R package versions", on: true },
@@ -64,6 +84,10 @@ const TOGGLES = {
   ],
   github: [
     { id: "useGithub", label: "Git and CI", hint: ".gitignore and a GitHub Actions workflow", on: true },
+    { id: "ciRun", label: "Run the pipeline in CI", hint: "Off keeps the install, lint and test steps", on: true, needs: "useGithub" },
+    { id: "ciWeekly", label: "Weekly run", hint: "Mondays, to catch packages that break", needs: "useGithub" },
+    { id: "ignoreRaw", label: "Keep raw data out of Git", hint: "For large or private data", needs: "useGithub" },
+    { id: "ignoreOutputs", label: "Keep outputs out of Git", hint: "Figures and tables are rebuilt by the scripts", needs: "useGithub" },
     { id: "useDevcontainer", label: "Codespaces", hint: "Dev container for Codespaces and VS Code" },
     { id: "useGhTemplates", label: "Issue and PR templates", hint: "Also turns on Dependabot for Actions" },
     { id: "useContributing", label: "Community files", hint: "CONTRIBUTING and a code of conduct" },
@@ -161,21 +185,122 @@ function numPrefix(n, style) {
   }
 }
 
-function projDirs(c) {
-  const p = (n) => numPrefix(n, c.numbering);
-  return { data: p(1) + "data", scripts: p(2) + "scripts", outputs: p(3) + "outputs" };
+/* ── pipeline steps and folder names ─────────────────────────────────────
+ * `steps` is the editable list behind the Pipeline section: { id, name, on }.
+ * The built-in ids have their own script contents; every other id is a step
+ * the user added. The Quarto report is separate and always comes last.
+ * ----------------------------------------------------------------------- */
+const BUILTIN_STEPS = {
+  dl:  { name: "download_data",  make: "download",   title: "Download",  help: "Download raw data" },
+  cl:  { name: "clean_data",     make: "clean_data", title: "Clean",     help: "Clean and process data" },
+  mod: { name: "model_data",     make: "model",      title: "Model",     help: "Run models" },
+  viz: { name: "visualize_data", make: "visualize",  title: "Visualize", help: "Generate figures" },
+};
+const MAX_STEPS = 20;
+const defaultSteps = () => Object.entries(BUILTIN_STEPS).map(([id, b]) => ({ id, name: b.name, on: true }));
+let steps = defaultSteps();
+
+const R_RESERVED = /^(if|else|repeat|while|function|for|next|break|TRUE|FALSE|NULL|Inf|NaN|NA|NA_\w+|in)$/;
+
+/* adds the name to `taken`, with a number on the end if it is there already */
+function unique(name, taken) {
+  let out = name;
+  for (let i = 2; taken.has(out.toLowerCase()); i++) out = `${name}_${i}`;
+  taken.add(out.toLowerCase());
+  return out;
 }
 
-function scriptNames(c) {
-  const p = (n) => numPrefix(n, c.numbering);
-  return {
-    dl:  p(1) + "download_data.R",
-    cl:  p(2) + "clean_data.R",
-    mod: p(3) + "model_data.R",
-    viz: p(4) + "visualize_data.R",
-    rpt: p(5) + "report_data.qmd",
-  };
+/* safe as a file name, a Make target and an R function */
+function stepName(raw, fallback) {
+  const s = String(raw).trim().replace(/\.(R|qmd)$/i, "").replace(/\W+/g, "_").replace(/^_+|_+$/g, "") || fallback;
+  return /^\d/.test(s) || R_RESERVED.test(s) ? `step_${s}` : s;
 }
+
+/* the steps that are on, with every name the generators need */
+function resolveSteps(numbering) {
+  const names = new Set(["config", "functions"]); // would overwrite files when the folder is R/
+  const makes = new Set(["all", "help", "clean", "test", "lint", "style", "restore", "snapshot", "session", "pipeline", "report",
+    ...Object.values(BUILTIN_STEPS).map((b) => b.make)]);
+  return steps.filter((s) => s.on).map((s, i) => {
+    const b = BUILTIN_STEPS[s.id];
+    const name = unique(stepName(s.name, b?.name || "new_step"), names);
+    const words = name.replaceAll("_", " ");
+    return {
+      id: s.id, name,
+      file: `${numPrefix(i + 1, numbering)}${name}.R`,
+      make: b?.name === name ? b.make : unique(name, makes),
+      title: b?.name === name ? b.title : words[0].toUpperCase() + words.slice(1),
+      help: b?.name === name ? b.help : `Run ${name}`,
+    };
+  });
+}
+
+const DIR_FIELDS = { data: "dirData", scripts: "dirScripts", outputs: "dirOutputs", raw: "dirRaw", clean: "dirClean", figures: "dirFigures", tables: "dirTables" };
+
+/* folder names; siblings never share one, so cleaning can't delete raw data */
+function resolveDirs(numbering) {
+  const out = {};
+  [["data", "scripts", "outputs"], ["raw", "clean"], ["figures", "tables"]].forEach((group, g) => {
+    const taken = new Set();
+    group.forEach((k, i) => {
+      const el = document.getElementById(DIR_FIELDS[k]);
+      const name = el.value.trim().replace(/[^\w.-]+/g, "_").replace(/^[._-]+|[._-]+$/g, "") || el.defaultValue;
+      out[k] = (g === 0 ? numPrefix(i + 1, numbering) : "") + unique(name, taken);
+    });
+  });
+  return out;
+}
+
+const projDirs = (c) => c.dirs;
+const stepById = (c, id) => c.steps.find((s) => s.id === id);
+const reportFile = (c) => `${numPrefix(c.steps.length + 1, c.numbering)}${c.reportName}.qmd`;
+
+function renderStepRows(focus) {
+  $("#stepList").innerHTML = steps.map((s, i) => {
+    const b = BUILTIN_STEPS[s.id];
+    const label = escHtml(s.name || b?.name || "new step");
+    return `<li class="step-row${s.on ? "" : " off"}" data-step="${escHtml(s.id)}">` +
+      `<span class="opt"><input type="checkbox" class="st-on"${s.on ? " checked" : ""} aria-label="Include ${label}" /></span>` +
+      `<code class="st-num"></code>` +
+      `<input type="text" class="st-name" value="${escHtml(s.name)}" placeholder="${b?.name || "explore_data"}" aria-label="Step ${i + 1} name" spellcheck="false" autocapitalize="none" />` +
+      `<button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${UP_SVG}</button>` +
+      `<button type="button" class="icon-btn" data-move="1" aria-label="Move ${label} down"${i < steps.length - 1 ? "" : " disabled"}>${DOWN_SVG}</button>` +
+      (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${X_SVG}</button>`) + "</li>";
+  }).join("");
+  $("#addStepBtn").disabled = steps.length >= MAX_STEPS;
+  if (focus) $(focus)?.focus();
+}
+
+/* saved setups and share links can hold anything, so check the shape */
+function readSavedSteps(saved) {
+  if (!Array.isArray(saved)) return defaultSteps();
+  const seen = new Set();
+  const out = saved.slice(0, MAX_STEPS)
+    .filter((s) => s && /^\w{1,20}$/.test(s.id) && s.id !== "rpt" && !seen.has(s.id) && seen.add(s.id))
+    .map((s) => ({ id: s.id, name: String(s.name ?? "").slice(0, 60), on: s.on !== false }));
+  return out.concat(defaultSteps().filter((s) => !seen.has(s.id)).map((s) => ({ ...s, on: false })));
+}
+
+/* ── hand edits and files left out ───────────────────────────────────────
+ * Both are stored by fileKey(), which stays the same when a folder, step or
+ * numbering style is renamed.
+ * ----------------------------------------------------------------------- */
+let edits = {};
+let skipped = [];
+
+function fileKey(c, path) {
+  const d = projDirs(c);
+  if (path === `${c.slug}.Rproj`) return ".Rproj";
+  const step = c.steps.find((s) => path === `${d.scripts}/${s.file}`);
+  if (step) return `step:${step.id}`;
+  if (c.quarto && path === `${d.scripts}/${reportFile(c)}`) return "step:rpt";
+  if (path.startsWith(`${d.data}/`)) return `data/${path.slice(d.data.length + 1)}`;
+  return path;
+}
+
+/* other generated files call these, so they can only be switched off in the form */
+const isRequired = (key) => key.startsWith("step:") || ["R/config.R", "R/functions.R", "_targets.R"].includes(key);
+const isKept = (c, key) => !c.skipped.includes(key);
 
 /* ── custom var / folder row builders ───────────────────────────────── */
 function addVarRow(name = "", value = "", comment = "") {
@@ -246,6 +371,9 @@ const TOGGLE_IDS = Object.values(TOGGLES).flat().map((t) => t.id).filter((id) =>
 const FIELD_IDS = [
   "projName", "author", "email", "orcid", "description",
   "crsProj", "crsGeo", "seed", "rversion", "numbering", "license", "runner", "quartoFmt", "ghOwner",
+  ...Object.values(DIR_FIELDS), "reportName", "qTheme",
+  "plotTheme", "plotBase", "figFormat", "figWidth", "figHeight", "figDpi",
+  "dockerBase", "ciOs", "ciR", "lineWidth", "indentWidth", "nameStyle",
 ];
 
 function getFormState() {
@@ -255,6 +383,9 @@ function getFormState() {
   state.customVars    = readCustomVars();
   state.customFolders = readCustomFolders();
   state.customPkgs    = readCustomPackages();
+  state.steps   = steps.map((s) => ({ ...s }));
+  state.edits   = { ...edits };
+  state.skipped = [...skipped];
   return state;
 }
 
@@ -281,6 +412,10 @@ function applyFormState(state) {
   (state.customVars || []).forEach((v) => addVarRow(v.name, v.value, v.comment));
   (state.customFolders || []).forEach((p) => addFolderRow(p));
   (state.customPkgs || []).forEach((p) => addPkgRow(p.name, p.comment));
+  steps = readSavedSteps(state.steps);
+  renderStepRows();
+  edits = Object.fromEntries(Object.entries(state.edits || {}).filter(([, v]) => typeof v === "string"));
+  skipped = Array.isArray(state.skipped) ? state.skipped.filter((k) => typeof k === "string" && !isRequired(k)) : [];
 }
 
 /* the account project this form belongs to: { id, saved: form state as last saved } */
@@ -309,7 +444,14 @@ function decodeStateFromUrl(str) {
 }
 
 /* ── read the form into a config object ──────────────────────────────── */
+/* a number field inside its own min and max, or its default */
+function num(id) {
+  const el = document.getElementById(id), v = Number.parseFloat(el.value);
+  return v >= Number(el.min) && v <= Number(el.max) ? v : Number(el.defaultValue);
+}
+
 function readConfig() {
+  const numbering = $("#numbering").value;
   const spatial = $("#spatial").checked;
   const chosen  = $$("#pkgGrid input:checked").map((i) => i.value);
   // keep catalogue order, drop spatial pkgs when not a spatial project
@@ -331,7 +473,31 @@ function readConfig() {
     rver:    $("#rversion").value.trim() || "4.3",
     license: $("#license").value,
     runner:    $("#runner").value,
-    numbering: $("#numbering").value,
+    numbering,
+    steps:     resolveSteps(numbering),
+    dirs:      resolveDirs(numbering),
+    reportName: stepName($("#reportName").value, "report_data"),
+    qTheme:    $("#qTheme").value,
+    qToc:      $("#qToc").checked,
+    qNumber:   $("#qNumber").checked,
+    qEcho:     $("#qEcho").checked,
+    qFold:     $("#qFold").checked,
+    qEmbed:    $("#qEmbed").checked,
+    plotTheme: $("#plotTheme").value,
+    plotBase:  num("plotBase"),
+    fig: { ext: $("#figFormat").value, width: num("figWidth"), height: num("figHeight"), dpi: Math.round(num("figDpi")) },
+    dockerBase: $("#dockerBase").value,
+    ciRun:     $("#ciRun").checked,
+    ciWeekly:  $("#ciWeekly").checked,
+    ciOs:      $("#ciOs").value,
+    ciR:       $("#ciR").value,
+    ignoreRaw: $("#ignoreRaw").checked,
+    ignoreOutputs: $("#ignoreOutputs").checked,
+    lineWidth:   Math.round(num("lineWidth")),
+    indentWidth: Math.round(num("indentWidth")),
+    nameStyle: $("#nameStyle").value,
+    edits:     { ...edits },
+    skipped:   [...skipped],
     quartoFmt: $("#quartoFmt").value,
     uvr:     $("#useUvr").checked,
     renv:    $("#useRenv").checked && !$("#useUvr").checked,
@@ -370,11 +536,11 @@ const useRunR = (c) => c.runner === "runr" || c.runner === "both";
 
 /* ── file generators (faithful to setup.R) ───────────────────────────── */
 
-function genRproj() {
+function genRproj(c) {
   return [
     "Version: 1.0", "",
     "RestoreWorkspace: No", "SaveWorkspace: No", "AlwaysSaveHistory: Default", "",
-    "EnableCodeIndexing: Yes", "UseSpacesForTab: Yes", "NumSpacesForTab: 2", "Encoding: UTF-8", "",
+    "EnableCodeIndexing: Yes", "UseSpacesForTab: Yes", `NumSpacesForTab: ${c.indentWidth}`, "Encoding: UTF-8", "",
     "RnwWeave: Sweave", "LaTeX: pdfLaTeX", "",
     "AutoAppendNewline: Yes", "StripTrailingWhitespace: Yes", "LineEndingConversion: Posix", "",
     "BuildType: None", "",
@@ -422,11 +588,11 @@ function genConfig(c) {
     "",
     "# Paths ----",
     "PROJ_ROOT   <- here::here()",
-    `DATA_RAW    <- here::here("${d.data}", "raw_data")`,
-    `DATA_CLEAN  <- here::here("${d.data}", "clean_data")`,
+    `DATA_RAW    <- here::here("${d.data}", "${d.raw}")`,
+    `DATA_CLEAN  <- here::here("${d.data}", "${d.clean}")`,
     `SCRIPTS     <- here::here("${d.scripts}")`,
-    `OUT_FIGURES <- here::here("${d.outputs}", "figures")`,
-    `OUT_TABLES  <- here::here("${d.outputs}", "tables")`,
+    `OUT_FIGURES <- here::here("${d.outputs}", "${d.figures}")`,
+    `OUT_TABLES  <- here::here("${d.outputs}", "${d.tables}")`,
     ""
   );
   if (c.spatial) {
@@ -440,8 +606,8 @@ function genConfig(c) {
   L.push(
     "# Visual theme ----",
     hasTidy
-      ? "theme_set(theme_minimal(base_size = 13))"
-      : 'if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_set(ggplot2::theme_minimal(base_size = 13))',
+      ? `theme_set(theme_${c.plotTheme}(base_size = ${c.plotBase}))`
+      : `if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_set(ggplot2::theme_${c.plotTheme}(base_size = ${c.plotBase}))`,
     "",
     "# Reproducibility ----",
     `set.seed(${c.seed})`,
@@ -475,8 +641,8 @@ function rHeader(c, filename, description) {
 }
 
 function genDownloadScript(c) {
-  const s = scriptNames(c), d = projDirs(c);
-  return rHeader(c, s.dl, `Download raw data from source(s) to ${d.data}/raw_data/`).concat([
+  const d = projDirs(c);
+  return rHeader(c, stepById(c, "dl").file, `Download raw data from source(s) to ${d.data}/${d.raw}/`).concat([
     "# Download ----",
     "",
     "# Example: download a file",
@@ -488,7 +654,7 @@ function genDownloadScript(c) {
 }
 
 function genCleanScript(c) {
-  const s = scriptNames(c), d = projDirs(c);
+  const d = projDirs(c);
   const read = c.spatial
     ? '# raw <- st_read(file.path(DATA_RAW, "data.geojson"))'
     : '# raw <- vroom(file.path(DATA_RAW, "data.csv"))';
@@ -498,7 +664,7 @@ function genCleanScript(c) {
   const write = c.spatial
     ? '# st_write(clean, file.path(DATA_CLEAN, "data_clean.gpkg"), delete_dsn = TRUE)'
     : '# vroom_write(clean, file.path(DATA_CLEAN, "data_clean.csv"), delim = ",")';
-  return rHeader(c, s.cl, `Read raw data, clean/transform, write to ${d.data}/clean_data/`).concat([
+  return rHeader(c, stepById(c, "cl").file, `Read raw data, clean/transform, write to ${d.data}/${d.clean}/`).concat([
     "# Read ----", "", read, "",
     "# Clean ----", "", ...clean, "",
     "# Write ----", "", write, "",
@@ -506,19 +672,33 @@ function genCleanScript(c) {
 }
 
 function genModelScript(c) {
-  const s = scriptNames(c);
   const read = c.spatial
     ? '# clean <- st_read(file.path(DATA_CLEAN, "data_clean.gpkg"))'
     : '# clean <- vroom(file.path(DATA_CLEAN, "data_clean.csv"))';
-  return rHeader(c, s.mod, "Model / analyse cleaned data").concat([
+  return rHeader(c, stepById(c, "mod").file, "Model / analyse cleaned data").concat([
     "# Read ----", "", read, "",
     "# Model ----", "", "# results <- lm(y ~ x, data = clean)", "# summary(results)", "",
     "# Save results ----", "", '# saveRDS(results, file.path(OUT_TABLES, "model_results.rds"))', "",
   ]).join("\n");
 }
 
+const figFile = (c) => `${c.spatial ? "map" : "chart"}.${c.fig.ext}`;
+const figArgs = (c) => `width = ${c.fig.width}, height = ${c.fig.height}, dpi = ${c.fig.dpi}`;
+
+function genCustomScript(c, step) {
+  const d = projDirs(c);
+  return rHeader(c, step.file, `${step.title} (describe this step here)`).concat([
+    "# Read ----", "",
+    c.spatial
+      ? '# clean <- st_read(file.path(DATA_CLEAN, "data_clean.gpkg"))'
+      : '# clean <- vroom(file.path(DATA_CLEAN, "data_clean.csv"))', "",
+    `# ${step.title} ----`, "", "",
+    `# Save to ${d.outputs}/ ----`, "", `# saveRDS(result, file.path(OUT_TABLES, "${step.name}.rds"))`, "",
+  ]).join("\n");
+}
+
 function genVizScript(c) {
-  const s = scriptNames(c), d = projDirs(c);
+  const d = projDirs(c);
   const read = c.spatial
     ? '# clean <- st_read(file.path(DATA_CLEAN, "data_clean.gpkg"))'
     : '# clean <- vroom(file.path(DATA_CLEAN, "data_clean.csv"))';
@@ -527,19 +707,21 @@ function genVizScript(c) {
        "#   scale_fill_viridis_c() +", '#   labs(title = "My Map", fill = "Value")']
     : ["# p <- ggplot(clean, aes(x = x, y = y)) +", "#   geom_point() +",
        '#   labs(title = "My Chart")'];
-  const out = c.spatial ? "map.png" : "chart.png";
-  return rHeader(c, s.viz, `Produce maps, charts, and figures → ${d.outputs}/figures/`).concat([
+  return rHeader(c, stepById(c, "viz").file, `Produce maps, charts, and figures → ${d.outputs}/${d.figures}/`).concat([
     "library(ggplot2)", "",
     "# Read ----", "", read, "",
     "# Plot ----", "", ...plot, "",
-    "# Save ----", "", `# ggsave(file.path(OUT_FIGURES, "${out}"), p, width = 10, height = 7, dpi = 300)`, "",
+    "# Save ----", "", `# ggsave(file.path(OUT_FIGURES, "${figFile(c)}"), p, ${figArgs(c)})`, "",
   ]).join("\n");
 }
 
-function qmdFormatBlock(fmt) {
-  const html = ["  html:", "    toc: true", "    toc-depth: 3", "    code-fold: true", "    theme: cosmo"];
-  const pdf  = ["  pdf:", "    toc: true"];
-  const docx = ["  docx:", "    toc: true"];
+function qmdFormatBlock(c) {
+  const fmt = c.quartoFmt;
+  const common = [...(c.qToc ? ["    toc: true"] : []), ...(c.qNumber ? ["    number-sections: true"] : [])];
+  const html = ["  html:", ...common, ...(c.qToc ? ["    toc-depth: 3"] : []), `    code-fold: ${c.qFold}`,
+    ...(c.qEmbed ? ["    embed-resources: true"] : []), `    theme: ${c.qTheme}`];
+  const block = (name) => (common.length ? [`  ${name}:`, ...common] : [`  ${name}: default`]);
+  const pdf = block("pdf"), docx = block("docx");
   switch (fmt) {
     case "pdf":  return ["format:", ...pdf];
     case "docx": return ["format:", ...docx];
@@ -554,9 +736,9 @@ function genQmd(c) {
     `title: "${c.name}"`,
     `author: "${c.author}"`,
     `date: "${c.date}"`,
-    ...qmdFormatBlock(c.quartoFmt),
+    ...qmdFormatBlock(c),
     "execute:",
-    "  echo: false",
+    `  echo: ${c.qEcho}`,
     "  warning: false",
     "  message: false",
     "---",
@@ -580,15 +762,15 @@ function genQmd(c) {
     "## Results", "", "```{r results}", "# Your analysis output here", "```",
     "",
     "## Maps & Figures", "", "```{r figures}",
-    '# knitr::include_graphics(file.path(OUT_FIGURES, "map.png"))', "```",
+    `# knitr::include_graphics(file.path(OUT_FIGURES, "${figFile(c)}"))`, "```",
     "",
   ].join("\n");
 }
 
-function genReadme(c) {
-  const tree = buildTree(c, c.slug);
+function genReadme(c, paths) {
+  const tree = buildTree(c, paths);
   const badges = [];
-  if (c.ghRepo && c.github) badges.push(`[![CI](https://github.com/${c.ghRepo}/actions/workflows/ci.yml/badge.svg)](https://github.com/${c.ghRepo}/actions/workflows/ci.yml)`);
+  if (c.ghRepo && c.github && isKept(c, ".github/workflows/ci.yml")) badges.push(`[![CI](https://github.com/${c.ghRepo}/actions/workflows/ci.yml/badge.svg)](https://github.com/${c.ghRepo}/actions/workflows/ci.yml)`);
   if (c.ghRepo && c.devcontainer) badges.push(`[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/${c.ghRepo})`);
   badges.push("![R](https://img.shields.io/badge/R-%E2%89%A5" + c.rver + "-276DC3?logo=r&logoColor=white)");
   if (c.uvr)    badges.push("![uvr](https://img.shields.io/badge/reproducible-uvr-2C8E5A)");
@@ -614,18 +796,15 @@ function genReadme(c) {
     "## Project Structure", "", "```", ...tree, "```", "",
     "## Workflow", "", "Run scripts in numbered order:", ""
   );
-  if (useMake(c)) {
+  if (useMake(c) && isKept(c, "Makefile")) {
     L.push("```sh", "make all          # run the whole pipeline", "```", "");
   }
-  const rd = projDirs(c), rn = scriptNames(c);
+  const rd = projDirs(c);
   L.push("Or from R:", "", "```r",
-    `source("${rd.scripts}/${rn.dl}")`,
-    `source("${rd.scripts}/${rn.cl}")`,
-    `source("${rd.scripts}/${rn.mod}")`,
-    `source("${rd.scripts}/${rn.viz}")`);
-  if (c.quarto) L.push(`# Then render ${rn.rpt} in RStudio or via quarto::quarto_render()`);
+    ...c.steps.map((s) => `source("${rd.scripts}/${s.file}")`));
+  if (c.quarto) L.push(`# Then render ${reportFile(c)} in RStudio or via quarto::quarto_render()`);
   L.push("```", "");
-  if (useRunR(c)) L.push("Or run everything at once:", "", "```sh", "Rscript run.R", "```", "");
+  if (useRunR(c) && isKept(c, "run.R")) L.push("Or run everything at once:", "", "```sh", "Rscript run.R", "```", "");
   if (c.targets) {
     L.push("Or as a DAG that skips steps whose inputs haven't changed:", "",
       "```r", "targets::tar_make()      # run the pipeline", "targets::tar_visnetwork() # inspect the dependency graph", "```", "");
@@ -652,80 +831,63 @@ function genReadme(c) {
   if (c.docker) L.push("- Docker (optional, for the containerised workflow)");
   if (c.devcontainer) L.push("- VS Code + Dev Containers extension, or GitHub Codespaces (optional)");
   L.push("", "## License", "");
-  L.push(c.license === "none" ? "Unlicensed." : `${c.license} — see [LICENSE](LICENSE)`, "");
+  L.push(c.license === "none" ? "Unlicensed." : `${c.license}${isKept(c, "LICENSE") ? " — see [LICENSE](LICENSE)" : ""}`, "");
   return L.join("\n");
 }
 
-/* ascii project tree (also used for the live preview) */
-function buildTree(c, root) {
-  const t = [root + "/"];
-  const add = (line) => t.push(line);
-  const td = projDirs(c), tn = scriptNames(c);
-  add(`├── ${c.slug}.Rproj          # RStudio project file (open this to launch)`);
-  add("├── R/");
-  if (c.targets) {
-    add("│   ├── config.R             # Universal config: paths, CRS, theme");
-    add("│   └── functions.R          # pipeline step functions used by _targets.R");
-  } else {
-    add("│   └── config.R             # Universal config: paths, CRS, theme");
-  }
-  add("├── README.md");
-  if (c.license !== "none") add("├── LICENSE");
-  if (c.contributing) { add("├── CONTRIBUTING.md          # how to contribute"); add("├── CODE_OF_CONDUCT.md"); }
-  if (c.citation) add("├── CITATION.cff             # how to cite this work");
-  if (c.zenodo) add("├── .zenodo.json             # archival metadata for a DOI");
-  if (c.uvr) { add("├── uvr.toml                # uvr manifest (created by uvr init)"); add("├── uvr.lock                # pinned package versions"); }
-  if (c.renv) add("├── renv.lock                # pinned versions (created by renv::init())");
-  if (c.rprofile) { add("├── .Rprofile                # session defaults / renv autoload"); add("├── .Renviron                # environment variables (template)"); }
-  if (useMake(c)) add("├── Makefile                 # run the pipeline with `make`");
-  if (useRunR(c)) add("├── run.R                    # run the whole pipeline with one Rscript");
-  if (c.targets) {
-    add("├── _targets.R               # DAG pipeline — run with targets::tar_make()");
-  }
-  if (c.docker) add("├── Dockerfile               # pinned rocker image");
-  if (c.devcontainer) add("├── .devcontainer/devcontainer.json  # VS Code / Codespaces environment");
-  if (c.lintr) add("├── .lintr                   # lintr rules");
-  if (c.air) add("├── air.toml                 # air formatter config");
-  if (c.lintr || c.air) add("├── .editorconfig            # editor whitespace rules");
-  if (c.precommit) add("├── .pre-commit-config.yaml  # git pre-commit hooks");
-  if (c.github) { add("├── .gitignore"); add("├── .github/workflows/ci.yml # pipeline CI"); }
-  if (c.ghTemplates) {
-    add("├── .github/ISSUE_TEMPLATE/");
-    add("│   ├── bug_report.yml");
-    add("│   └── feature_request.yml");
-    add("├── .github/PULL_REQUEST_TEMPLATE.md");
-    add("├── .github/dependabot.yml");
-  }
-  add(`├── ${td.data}/`);
-  if (c.datadict) {
-    add("│   ├── README.md            # what lives where + data dictionary");
-    add("│   ├── data_dictionary.csv");
-  }
-  add("│   ├── raw_data/            # downloaded / original data (do not edit)");
-  add("│   └── clean_data/          # processed data ready for analysis");
-  add(`├── ${td.scripts}/`);
-  add(`│   ├── ${tn.dl}`);
-  add(`│   ├── ${tn.cl}`);
-  add(`│   ├── ${tn.mod}`);
-  add(`│   ${c.quarto ? "├" : "└"}── ${tn.viz}`);
-  if (c.quarto) add(`│   └── ${tn.rpt}`);
-  if (c.testthat) {
-    add("├── tests/");
-    add("│   ├── testthat.R");
-    add("│   └── testthat/");
-    add("│       └── test-clean.R");
-  }
-  const hasCF = c.customFolders && c.customFolders.length > 0;
-  add(`${hasCF ? "├" : "└"}── ${td.outputs}/`);
-  add("    ├── figures/");
-  add("    └── tables/");
-  if (hasCF) {
-    c.customFolders.forEach((p, i) => {
-      const last = i === c.customFolders.length - 1;
-      add(`${last ? "└" : "├"}── ${p}/`);
+/* what a file is for, shown next to it in the README tree */
+function treeNotes(c) {
+  const d = projDirs(c);
+  return {
+    [`${c.slug}.Rproj`]: "RStudio project file (open this to launch)",
+    "R/config.R": "Universal config: paths, CRS, theme",
+    "R/functions.R": "pipeline step functions used by _targets.R",
+    "CONTRIBUTING.md": "how to contribute",
+    "CITATION.cff": "how to cite this work",
+    ".zenodo.json": "archival metadata for a DOI",
+    ".Rprofile": "session defaults / renv autoload",
+    ".Renviron": "environment variables (template)",
+    "Makefile": "run the pipeline with `make`",
+    "run.R": "run the whole pipeline with one Rscript",
+    "_targets.R": "DAG pipeline, run with targets::tar_make()",
+    "Dockerfile": "pinned rocker image",
+    ".devcontainer/devcontainer.json": "VS Code / Codespaces environment",
+    ".lintr": "lintr rules",
+    "air.toml": "air formatter config",
+    ".editorconfig": "editor whitespace rules",
+    ".pre-commit-config.yaml": "git pre-commit hooks",
+    ".github/workflows/ci.yml": "pipeline CI",
+    "renv.lock": "pinned versions (created by renv::init())",
+    "uvr.toml": "uvr manifest (created by uvr init)",
+    "uvr.lock": "pinned package versions",
+    [`${d.data}/README.md`]: "what lives where + data dictionary",
+    [`${d.data}/${d.raw}`]: "downloaded / original data (do not edit)",
+    [`${d.data}/${d.clean}`]: "processed data ready for analysis",
+  };
+}
+
+/* ascii project tree, drawn from the files that are really written */
+function buildTree(c, paths) {
+  const notes = treeNotes(c), root = { dirs: {}, files: [] };
+  const all = [...paths, ...(c.renv ? ["renv.lock"] : []), ...(c.uvr ? ["uvr.toml", "uvr.lock"] : [])];
+  all.forEach((path) => {
+    const parts = path.split("/"), file = parts.pop();
+    let node = root;
+    parts.forEach((d) => (node = node.dirs[d] ??= { dirs: {}, files: [] }));
+    if (file !== ".gitkeep") node.files.push(file);
+  });
+  const rows = [];
+  const draw = (node, prefix, indent) => {
+    const items = [...Object.keys(node.dirs).sort(byName).map((d) => [d, node.dirs[d]]), ...node.files.sort(byName).map((f) => [f])];
+    items.forEach(([name, dir], i) => {
+      const last = i === items.length - 1;
+      rows.push([`${indent}${last ? "└──" : "├──"} ${name}${dir ? "/" : ""}`, notes[prefix + name]]);
+      if (dir) draw(dir, `${prefix}${name}/`, `${indent}${last ? "    " : "│   "}`);
     });
-  }
-  return t;
+  };
+  draw(root, "", "");
+  const w = Math.max(...rows.filter(([, note]) => note).map(([line]) => line.length)) + 2;
+  return [`${c.slug}/`, ...rows.map(([line, note]) => (note ? `${line.padEnd(w)}# ${note}` : line))];
 }
 
 function genLicense(c) {
@@ -767,21 +929,18 @@ function genLicense(c) {
 }
 
 function genMakefile(c) {
-  const md = projDirs(c), mn = scriptNames(c);
+  const md = projDirs(c), targets = c.steps.map((s) => s.make).join(" ");
   const L = [
     "# ====================", "# Makefile",
     `# Project: ${c.name}`, `# Author:  ${c.author}`, `# Date:    ${c.date}`,
     "# ====================", "",
     "# Default target — run the full pipeline",
-    `.PHONY: all clean download clean_data model visualize${c.quarto ? " report" : ""}${c.testthat ? " test" : ""}${c.lintr ? " lint" : ""}${c.air ? " style" : ""}${c.renv || c.uvr ? " restore snapshot" : ""}${c.sessioninfo ? " session" : ""}${c.targets ? " pipeline" : ""} help`, "",
-    `all: download clean_data model visualize${c.quarto ? " report" : ""}${c.sessioninfo ? " session" : ""}`, "",
+    `.PHONY: all clean ${targets}${c.quarto ? " report" : ""}${c.testthat ? " test" : ""}${c.lintr ? " lint" : ""}${c.air ? " style" : ""}${c.renv || c.uvr ? " restore snapshot" : ""}${c.sessioninfo ? " session" : ""}${c.targets ? " pipeline" : ""} help`, "",
+    `all: ${targets}${c.quarto ? " report" : ""}${c.sessioninfo ? " session" : ""}`, "",
     "# Run individual steps ----", "",
-    "download:", `\tRscript -e 'source("${md.scripts}/${mn.dl}")'`, "",
-    "clean_data:", `\tRscript -e 'source("${md.scripts}/${mn.cl}")'`, "",
-    "model:", `\tRscript -e 'source("${md.scripts}/${mn.mod}")'`, "",
-    "visualize:", `\tRscript -e 'source("${md.scripts}/${mn.viz}")'`, "",
+    ...c.steps.flatMap((s) => [`${s.make}:`, `\tRscript -e 'source("${md.scripts}/${s.file}")'`, ""]),
   ];
-  if (c.quarto) L.push("report:", `\tquarto render ${md.scripts}/${mn.rpt}`, "");
+  if (c.quarto) L.push("report:", `\tquarto render ${md.scripts}/${reportFile(c)}`, "");
   if (c.testthat) L.push("test:", "\tRscript -e 'testthat::test_dir(\"tests/testthat\")'", "");
   if (c.lintr) {
     L.push("lint:", `\tRscript -e 'lintr::lint_dir("${md.scripts}")'`, "");
@@ -791,9 +950,9 @@ function genMakefile(c) {
     "# Helpers ----", "",
     "# Delete all outputs and cleaned data (raw data is preserved)",
     "clean:",
-    `\tRscript -e 'unlink("${md.data}/clean_data/*")'`,
-    `\tRscript -e 'unlink("${md.outputs}/figures/*")'`,
-    `\tRscript -e 'unlink("${md.outputs}/tables/*")'`,
+    `\tRscript -e 'unlink("${md.data}/${md.clean}/*")'`,
+    `\tRscript -e 'unlink("${md.outputs}/${md.figures}/*")'`,
+    `\tRscript -e 'unlink("${md.outputs}/${md.tables}/*")'`,
     "\t@echo \"Outputs cleared. Raw data preserved.\"", ""
   );
   if (c.renv) {
@@ -816,10 +975,7 @@ function genMakefile(c) {
     "help:", "\t@echo \"\"", `\t@echo \"  ${c.name}\"`, "\t@echo \"\"",
     "\t@echo \"  Targets:\"",
     "\t@echo \"    make all          Run the full pipeline\"",
-    "\t@echo \"    make download     Download raw data\"",
-    "\t@echo \"    make clean_data   Clean and process data\"",
-    "\t@echo \"    make model        Run models\"",
-    "\t@echo \"    make visualize    Generate figures\""
+    ...c.steps.map((s) => `\t@echo "    make ${s.make.padEnd(12)} ${s.help}"`)
   );
   if (c.quarto) L.push("\t@echo \"    make report       Render Quarto report\"");
   if (c.testthat) L.push("\t@echo \"    make test         Run testthat tests\"");
@@ -853,13 +1009,10 @@ function genRunR(c) {
     "# =============================================================================",
     "",
   ];
-  const rrd = projDirs(c), rrn = scriptNames(c);
+  const rrd = projDirs(c);
   L.push(
     "steps <- c(",
-    `  "${rrd.scripts}/${rrn.dl}",`,
-    `  "${rrd.scripts}/${rrn.cl}",`,
-    `  "${rrd.scripts}/${rrn.mod}",`,
-    `  "${rrd.scripts}/${rrn.viz}"`,
+    ...c.steps.map((s, i) => `  "${rrd.scripts}/${s.file}"${i < c.steps.length - 1 ? "," : ""}`),
     ")",
     "",
     "for (s in steps) {",
@@ -868,7 +1021,7 @@ function genRunR(c) {
     "}",
     "",
   );
-  if (c.quarto) L.push(`quarto::quarto_render(here::here("${rrd.scripts}/${rrn.rpt}"))`, "");
+  if (c.quarto) L.push(`quarto::quarto_render(here::here("${rrd.scripts}/${reportFile(c)}"))`, "");
   if (c.sessioninfo) {
     L.push(
       "# Capture the exact environment this run used (reproducibility log)",
@@ -878,6 +1031,19 @@ function genRunR(c) {
   }
   L.push('message("\\n[done] pipeline complete.")', "");
   return L.join("\n");
+}
+
+/* target names, kept apart from the function names: targets rejects a clash */
+function targetNames(c) {
+  const fixed = { dl: "raw_data", cl: "clean", mod: "model_fit", viz: "figures" };
+  const taken = new Set([...c.steps.map((s) => s.name.toLowerCase()), "report"]);
+  return Object.fromEntries(c.steps.map((s) => [s.id, unique(fixed[s.id] || `${s.name}_result`, taken)]));
+}
+
+/* what a step reads: clean data, or raw data when there is no cleaning step */
+function inputOf(c, step) {
+  const from = step.id === "dl" ? null : (step.id !== "cl" && stepById(c, "cl")) || stepById(c, "dl");
+  return from && { target: targetNames(c)[from.id], param: from.id === "cl" ? "clean" : "raw_path" };
 }
 
 function genTargetsFunctions(c) {
@@ -890,58 +1056,56 @@ function genTargetsFunctions(c) {
   const write = c.spatial
     ? 'st_write(clean, file.path(DATA_CLEAN, "data_clean.gpkg"), delete_dsn = TRUE)'
     : 'vroom_write(clean, file.path(DATA_CLEAN, "data_clean.csv"), delim = ",")';
-  const outFile = c.spatial ? "map.png" : "chart.png";
   const plot = c.spatial
     ? ["p <- ggplot(clean) +", "  geom_sf(aes(fill = variable)) +",
        "  scale_fill_viridis_c() +", '  labs(title = "My Map", fill = "Value")']
     : ["p <- ggplot(clean, aes(x = x, y = y)) +", "  geom_point() +",
        '  labs(title = "My Chart")'];
+  const bodies = {
+    dl: [
+      `  dest <- file.path(DATA_RAW, "data.${c.spatial ? "geojson" : "csv"}")`,
+      `  # url <- "https://example.com/data.${c.spatial ? "geojson" : "csv"}"`,
+      '  # download.file(url, dest, mode = "wb")',
+      "  if (!file.exists(dest)) file.create(dest) # placeholder until download logic is added",
+      "  dest",
+    ],
+    cl: [
+      `  # raw <- ${read}`,
+      "  # clean <- raw |>",
+      ...clean.map((l) => "  #" + l.slice(3)),
+      `  # ${write}`,
+      "  # clean",
+    ],
+    mod: ["  # results <- lm(y ~ x, data = clean)", "  # results"],
+    viz: [
+      "  # library(ggplot2)",
+      ...plot.map((l) => "  # " + l),
+      `  out <- file.path(OUT_FIGURES, "${figFile(c)}")`,
+      `  # ggsave(out, p, ${figArgs(c)})`,
+      "  if (!file.exists(out)) file.create(out) # placeholder until plotting logic is added",
+      "  out",
+    ],
+  };
+  const custom = ["  # return the result of this step"];
   return [
     "# =============================================================================",
     "# R/functions.R",
     `# Project:     ${c.name}`,
     "# Description: Pure(ish) functions used as targets in _targets.R. Each one",
-    "#              mirrors the matching 02_scripts/*.R step, but takes inputs",
+    "#              mirrors the matching script, but takes inputs",
     "#              as arguments and returns a value instead of relying on globals.",
     `# Author:      ${c.author}`,
     `# Date:        ${c.date}`,
     "# =============================================================================",
     "",
-    "download_data <- function() {",
-    "  dest <- file.path(DATA_RAW, \"data.geojson\")",
-    "  # url <- \"https://example.com/data.geojson\"",
-    "  # download.file(url, dest, mode = \"wb\")",
-    "  if (!file.exists(dest)) file.create(dest) # placeholder until download logic is added",
-    "  dest",
-    "}",
-    "",
-    "clean_data <- function(raw_path) {",
-    `  # raw <- ${read}`,
-    "  # clean <- raw |>",
-    ...clean.map((l) => "  #" + l.slice(3)),
-    `  # ${write}`,
-    "  # clean",
-    "}",
-    "",
-    "model_data <- function(clean) {",
-    "  # results <- lm(y ~ x, data = clean)",
-    "  # results",
-    "}",
-    "",
-    "visualize_data <- function(clean) {",
-    "  # library(ggplot2)",
-    ...plot.map((l) => "  # " + l),
-    `  out <- file.path(OUT_FIGURES, "${outFile}")`,
-    "  # ggsave(out, p, width = 10, height = 7, dpi = 300)",
-    "  if (!file.exists(out)) file.create(out) # placeholder until plotting logic is added",
-    "  out",
-    "}",
-    "",
+    ...c.steps.flatMap((s) => [
+      `${s.name} <- function(${inputOf(c, s)?.param || ""}) {`, ...(bodies[s.id] || custom), "}", "",
+    ]),
   ].join("\n");
 }
 
 function genTargetsFile(c) {
-  const s = scriptNames(c);
+  const names = targetNames(c);
   const pkgList = c.pkgs.map((p) => `"${p.label}"`)
     .concat((c.customPkgs || []).map((p) => `"${p.name}"`))
     .join(", ");
@@ -969,20 +1133,19 @@ function genTargetsFile(c) {
     ")",
     ""
   );
-  const targets = [
-    'tar_target(raw_data, download_data(), format = "file")',
-    "tar_target(clean, clean_data(raw_data))",
-    "tar_target(model_fit, model_data(clean))",
-    'tar_target(figures, visualize_data(clean), format = "file")',
-  ];
+  const targets = c.steps.map((s) =>
+    `tar_target(${names[s.id]}, ${s.name}(${inputOf(c, s)?.target || ""})${["dl", "viz"].includes(s.id) ? ', format = "file"' : ""})`);
   if (c.quarto) {
-    targets.push(`tar_quarto(report, path = here::here("${projDirs(c).scripts}", "${s.rpt}"))`);
+    targets.push(`tar_quarto(report, path = here::here("${projDirs(c).scripts}", "${reportFile(c)}"))`);
   }
   L.push("list(");
   targets.forEach((t, i) => L.push(`  ${t}${i < targets.length - 1 ? "," : ""}`));
   L.push(")", "");
   return L.join("\n");
 }
+
+/* ignores what is in a folder but keeps the folder itself */
+const keepFolder = (dir) => [`${dir}/*`, `!${dir}/.gitkeep`];
 
 function genGitignore(c) {
   const gd = projDirs(c);
@@ -996,8 +1159,11 @@ function genGitignore(c) {
     "*.utf8.md", "*.knit.md", "",
     "# Quarto", "/.quarto/", "*_files/", "",
     "# R Environment Variables (keep template, ignore real secrets)", ".Renviron.local", "",
-    "# Outputs (uncomment to keep generated artefacts out of git)",
-    `# ${gd.outputs}/figures/*`, `# ${gd.outputs}/tables/*`, "",
+    ...(c.ignoreRaw ? ["# Raw data", ...keepFolder(`${gd.data}/${gd.raw}`), ""] : []),
+    ...(c.ignoreOutputs
+      ? ["# Outputs", ...keepFolder(`${gd.outputs}/${gd.figures}`), ...keepFolder(`${gd.outputs}/${gd.tables}`), ""]
+      : ["# Outputs (uncomment to keep generated artefacts out of git)",
+        `# ${gd.outputs}/${gd.figures}/*`, `# ${gd.outputs}/${gd.tables}/*`, ""]),
     "# renv library (the lockfile is committed; the library is not)",
     "renv/library/", "renv/staging/", "",
     ...(c.uvr ? ["# uvr library (uvr.toml and uvr.lock are committed; the library is not)", ".uvr/", ""] : []),
@@ -1016,7 +1182,7 @@ function genUvrReadme(c) {
     "uvr add dplyr       # declare a package",
     "uvr sync            # install from uvr.lock",
     "uvr sync --frozen   # CI: fail if the lockfile is stale",
-    "uvr run 02_scripts/script.R",
+    `uvr run ${projDirs(c).scripts}/script.R`,
     "```", "",
   ].join("\n");
 }
@@ -1087,13 +1253,13 @@ function genRenviron(c) {
 function genDockerfile(c) {
   const L = [
     `# Pinned, reproducible image for ${c.name}`,
-    `FROM rocker/r-ver:${c.rver}`,
+    `FROM rocker/${c.dockerBase}:${c.rver}`,
     "",
     "# System libraries commonly needed by R spatial / build tooling",
     "RUN apt-get update && apt-get install -y --no-install-recommends \\",
     "    make \\",
   ];
-  if (c.spatial) {
+  if (c.spatial && c.dockerBase !== "geospatial") {
     L.push(
       "    gdal-bin libgdal-dev \\",
       "    libgeos-dev libproj-dev libudunits2-dev \\"
@@ -1158,11 +1324,11 @@ function genTestthatTest(c) {
   ].join("\n");
 }
 
-function genLintr() {
+function genLintr(c) {
   return [
     "linters: linters_with_defaults(",
-    "    line_length_linter(100),",
-    "    object_name_linter(c(\"snake_case\", \"symbols\")),",
+    `    line_length_linter(${c.lineWidth}),`,
+    `    object_name_linter(c("${c.nameStyle}", "symbols")),`,
     "    commented_code_linter = NULL",
     "  )",
     "encoding: \"UTF-8\"",
@@ -1173,12 +1339,14 @@ function genLintr() {
 function genAirToml(c) {
   return [
     "[format]",
+    `line-width = ${c.lineWidth}`,
+    `indent-width = ${c.indentWidth}`,
     `persistent-line-breaks = ${c.airPersistentLineBreaks ? "true" : "false"}`,
     "",
   ].join("\n");
 }
 
-function genEditorconfig() {
+function genEditorconfig(c) {
   return [
     "root = true",
     "",
@@ -1188,7 +1356,7 @@ function genEditorconfig() {
     "insert_final_newline = true",
     "trim_trailing_whitespace = true",
     "indent_style = space",
-    "indent_size = 2",
+    `indent_size = ${c.indentWidth}`,
     "",
     "[Makefile]",
     "indent_style = tab",
@@ -1259,12 +1427,13 @@ function genDataDictCsv() {
 }
 
 function genDataReadme(c) {
+  const d = projDirs(c);
   return [
     "# Data", "",
     "| Folder | Contents | Editable? |",
     "|--------|----------|-----------|",
-    "| `raw_data/`   | Original, downloaded data | **Never edit by hand** |",
-    "| `clean_data/` | Processed, analysis-ready data | Regenerated by scripts |",
+    `| \`${d.raw}/\`   | Original, downloaded data | **Never edit by hand** |`,
+    `| \`${d.clean}/\` | Processed, analysis-ready data | Regenerated by scripts |`,
     "",
     "See [`data_dictionary.csv`](data_dictionary.csv) for the meaning, type, and",
     "units of every variable in the cleaned data.",
@@ -1290,7 +1459,11 @@ function ciPackages(c) {
 }
 
 function genCI(c) {
-  const cid = projDirs(c), cin = scriptNames(c);
+  const cid = projDirs(c);
+  const ciScript = stepById(c, "cl") || c.steps[0];
+  const os = { ubuntu: ["ubuntu-latest"], mac: ["ubuntu-latest", "macos-latest"], all: ["ubuntu-latest", "macos-latest", "windows-latest"] }[c.ciOs];
+  const rs = { release: ["release"], min: [c.rver], both: [c.rver, "release"] }[c.ciR];
+  const matrix = os.length > 1 || rs.length > 1;
   const lock = c.uvr ? "uvr.lock" : c.renv ? "renv.lock" : "";
   const branches = [...new Set(["main", "master", c.branch].filter(Boolean))];
   const steps = [
@@ -1299,7 +1472,8 @@ function genCI(c) {
     "  push:",
     `    branches: [${branches.join(", ")}]`,
     "  pull_request:",
-    "  workflow_dispatch:", "",
+    "  workflow_dispatch:",
+    ...(c.ciWeekly ? ["  schedule:", '    - cron: "17 6 * * 1"'] : []), "",
     "permissions:",
     "  contents: read", "",
     "concurrency:",
@@ -1307,11 +1481,15 @@ function genCI(c) {
     "  cancel-in-progress: true", "",
     "jobs:",
     "  run:",
-    "    runs-on: ubuntu-latest",
+    ...(matrix ? ["    strategy:", "      fail-fast: false", "      matrix:",
+      `        os: [${os.join(", ")}]`, `        r: [${rs.map((v) => `"${v}"`).join(", ")}]`] : []),
+    `    runs-on: ${matrix ? "${{ matrix.os }}" : os[0]}`,
+    ...(os.length > 2 ? ["    defaults:", "      run:", "        shell: bash"] : []),
     "    steps:",
     "      - uses: actions/checkout@v4",
     "      - uses: r-lib/actions/setup-r@v2",
     "        with:",
+    ...(matrix ? ["          r-version: ${{ matrix.r }}"] : c.ciR === "min" ? [`          r-version: "${c.rver}"`] : []),
     "          use-public-rspm: true",
   ];
   if (c.uvr) {
@@ -1357,15 +1535,14 @@ function genCI(c) {
       "        run: Rscript -e 'testthat::test_dir(\"tests/testthat\")'"
     );
   }
-  steps.push(
+  if (c.ciRun && (c.targets || ciScript)) steps.push(
     "      - name: Run pipeline",
     "        run: |",
     c.targets
       ? "          Rscript -e 'targets::tar_make()'"
-      : `          Rscript -e 'source("${cid.scripts}/${cin.cl}")'`,
-    ""
+      : `          Rscript -e 'source("${cid.scripts}/${ciScript.file}")'`
   );
-  return steps.join("\n");
+  return steps.join("\n") + "\n";
 }
 
 function genDevcontainer(c) {
@@ -1461,8 +1638,9 @@ function genContributing(c) {
     `# Contributing to ${c.name}`, "",
     "Thanks for taking the time to contribute!", "",
     "## Ground rules", "",
-    "- Be respectful — this project follows the",
-    "  [Contributor Covenant](CODE_OF_CONDUCT.md).",
+    ...(isKept(c, "CODE_OF_CONDUCT.md")
+      ? ["- Be respectful — this project follows the", "  [Contributor Covenant](CODE_OF_CONDUCT.md)."]
+      : ["- Be respectful."]),
     "- Open an issue before large changes so we can discuss the approach.",
     "", "## Getting set up", "", "```r",
   ];
@@ -1523,22 +1701,20 @@ function genZenodo(c) {
 }
 
 /* ── assemble the file map ───────────────────────────────────────────── */
-function buildFiles(c) {
+/* every file the settings ask for, before edits and with left-out files */
+function generateFiles(c) {
   const f = {};
-  const fd = projDirs(c), fn = scriptNames(c);
-  f[`${c.slug}.Rproj`] = genRproj();
+  const fd = projDirs(c);
+  const scripts = { dl: genDownloadScript, cl: genCleanScript, mod: genModelScript, viz: genVizScript };
+  f[`${c.slug}.Rproj`] = genRproj(c);
   f["R/config.R"] = genConfig(c);
-  f["README.md"] = genReadme(c);
-  f[`${fd.scripts}/${fn.dl}`] = genDownloadScript(c);
-  f[`${fd.scripts}/${fn.cl}`] = genCleanScript(c);
-  f[`${fd.scripts}/${fn.mod}`] = genModelScript(c);
-  f[`${fd.scripts}/${fn.viz}`] = genVizScript(c);
-  if (c.quarto) f[`${fd.scripts}/${fn.rpt}`] = genQmd(c);
+  c.steps.forEach((s) => { f[`${fd.scripts}/${s.file}`] = (scripts[s.id] || genCustomScript)(c, s); });
+  if (c.quarto) f[`${fd.scripts}/${reportFile(c)}`] = genQmd(c);
   // keep empty dirs in the zip
-  f[`${fd.data}/raw_data/.gitkeep`] = "";
-  f[`${fd.data}/clean_data/.gitkeep`] = "";
-  f[`${fd.outputs}/figures/.gitkeep`] = "";
-  f[`${fd.outputs}/tables/.gitkeep`] = "";
+  f[`${fd.data}/${fd.raw}/.gitkeep`] = "";
+  f[`${fd.data}/${fd.clean}/.gitkeep`] = "";
+  f[`${fd.outputs}/${fd.figures}/.gitkeep`] = "";
+  f[`${fd.outputs}/${fd.tables}/.gitkeep`] = "";
 
   if (c.customFolders) {
     c.customFolders.forEach((p) => { f[`${p}/.gitkeep`] = ""; });
@@ -1556,9 +1732,9 @@ function buildFiles(c) {
     f["tests/testthat.R"] = genTestthatRunner();
     f["tests/testthat/test-clean.R"] = genTestthatTest(c);
   }
-  if (c.lintr) f[".lintr"] = genLintr();
+  if (c.lintr) f[".lintr"] = genLintr(c);
   if (c.air) f["air.toml"] = genAirToml(c);
-  if (c.lintr || c.air) f[".editorconfig"] = genEditorconfig();
+  if (c.lintr || c.air) f[".editorconfig"] = genEditorconfig(c);
   if (c.precommit) f[".pre-commit-config.yaml"] = genPrecommit(c);
   if (c.citation) f["CITATION.cff"] = genCitation(c);
   if (c.datadict) {
@@ -1585,7 +1761,17 @@ function buildFiles(c) {
     f[".github/PULL_REQUEST_TEMPLATE.md"] = genGhPrTemplate();
     f[".github/dependabot.yml"] = genDependabot();
   }
+  f["README.md"] = ""; // listed in its own tree
+  f["README.md"] = genReadme(c, Object.keys(f).filter((p) => isKept(c, fileKey(c, p))));
   return f;
+}
+
+/* the files that go in the zip or the repository */
+function buildFiles(c) {
+  return Object.fromEntries(Object.entries(generateFiles(c))
+    .map(([path, text]) => [path, fileKey(c, path), text])
+    .filter(([, key]) => isKept(c, key))
+    .map(([path, key, text]) => [path, c.edits[key] ?? text]));
 }
 
 /* ── zip + download ──────────────────────────────────────────────────── */
@@ -1619,6 +1805,7 @@ function checkForm(c) {
     [!c.name, "#projName", "Enter a project name."],
     [!c.author, "#author", "Enter an author name."],
     [c.pkgs.length === 0, "#pkgGrid input", "Select at least one package."],
+    [c.steps.length === 0, "#stepList input", "Turn on at least one pipeline step."],
   ].filter(([bad]) => bad);
   ["#projName", "#author"].forEach((id) => $(id).removeAttribute("aria-invalid"));
   showError("");
@@ -1671,10 +1858,8 @@ function highlight(text, path) {
 }
 
 /* ── live preview ────────────────────────────────────────────────────── */
-const view = { files: {}, selected: "R/config.R", closed: new Set() };
+const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false };
 
-/* the same file keeps its selection when the numbering or project name changes */
-const unnumbered = (p) => p.replace(/(^|\/)(?:\d{1,2}|[a-eA-E])_/g, "$1").replace(/^[^/]+\.Rproj$/, ".Rproj");
 const byName = (a, b) => a.localeCompare(b);
 const isKeep = (p) => p.endsWith(".gitkeep");
 
@@ -1695,7 +1880,8 @@ function renderTree(added) {
     const files = node.files.sort(byName).map((f) => {
       const path = prefix + f;
       return `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
-        `${added.includes(path) ? ' class="is-new"' : ""}>${escHtml(f)}</button>`;
+        ` class="${added.includes(path) ? "is-new " : ""}${skipped.includes(view.keys[path]) ? "is-out" : ""}">${escHtml(f)}` +
+        `${view.keys[path] in edits ? '<span class="tag">edited</span>' : ""}</button>`;
     });
     return dirs.concat(files).join("") || '<span class="none">empty</span>';
   };
@@ -1705,28 +1891,65 @@ function renderTree(added) {
 }
 
 function renderFile() {
+  const key = view.keys[view.selected], out = skipped.includes(key), edited = key in edits;
+  const text = edits[key] ?? view.files[view.selected] ?? "";
+  if (out) view.editing = false;
   $("#filePath").textContent = view.selected;
-  const pre = $("#fileView");
-  pre.innerHTML = highlight(view.files[view.selected] ?? "", view.selected);
-  // a tab stop only when there is something to scroll with the keyboard
-  pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
+  const pre = $("#fileView"), box = $("#fileEdit");
+  pre.hidden = view.editing;
+  box.hidden = !view.editing;
+  if (view.editing) {
+    if (box.value !== text) box.value = text;
+  } else {
+    pre.innerHTML = highlight(text, view.selected);
+    // a tab stop only when there is something to scroll with the keyboard
+    pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
+  }
+  pre.classList.toggle("is-out", out);
+  $("#editBtn").hidden = out;
+  $("#editBtn").textContent = view.editing ? "Done" : "Edit";
+  $("#skipBtn").hidden = isRequired(key) && !out;
+  $("#skipBtn").textContent = out ? "Put back" : "Leave out";
+  $("#fileNote").hidden = !out && !edited;
+  $("#fileNoteText").textContent = out
+    ? "Left out of the download and the repository."
+    : "Edited by hand. Settings no longer change this file.";
+  $("#revertBtn").hidden = out || !edited;
 }
 
-/* `reveal`: open the first file that this change added */
-function refreshPreview({ reveal = false } = {}) {
+function renderCount() {
+  const keys = Object.entries(view.keys).filter(([p]) => !isKeep(p)).map(([, k]) => k);
+  const out = keys.filter((k) => skipped.includes(k)).length;
+  const changed = keys.filter((k) => k in edits && !skipped.includes(k)).length;
+  $("#fileCount").textContent = [`${keys.length - out} files`, changed && `${changed} edited`, out && `${out} left out`]
+    .filter(Boolean).join(", ");
+}
+
+function saveEdit(text) {
+  const key = view.keys[view.selected], had = key in edits;
+  if (text === view.files[view.selected]) delete edits[key];
+  else edits[key] = text;
+  if (had !== key in edits) { renderTree([]); renderFile(); }
+  renderCount();
+  recordHistory(`edit:${key}`);
+  saveState(getFormState());
+  document.dispatchEvent(new Event("setup-change"));
+}
+
+/* `reveal`: open the first file that this change added. `tag` groups typing in
+ * one field into one undo step. */
+function refreshPreview({ reveal = false, tag = "" } = {}) {
   const c = readConfig();
-  const before = view.files;
-  view.files = buildFiles(c);
-  const known = new Set(Object.keys(before).map(unnumbered));
-  const added = known.size
-    ? Object.keys(view.files).filter((p) => !isKeep(p) && !known.has(unnumbered(p)))
-    : [];
+  const known = new Set(Object.values(view.keys)), oldKey = view.keys[view.selected];
+  view.files = generateFiles(c);
+  view.keys = Object.fromEntries(Object.keys(view.files).map((p) => [p, fileKey(c, p)]));
+  const paths = Object.keys(view.files);
+  const added = known.size ? paths.filter((p) => !isKeep(p) && !known.has(view.keys[p])) : [];
 
   const old = view.selected;
   if (reveal && added.length) view.selected = added[0];
-  else if (!(old in view.files)) {
-    view.selected = Object.keys(view.files).find((p) => unnumbered(p) === unnumbered(old)) || "R/config.R";
-  }
+  else view.selected = paths.find((p) => view.keys[p] === oldKey) || "R/config.R";
+  if (view.keys[view.selected] !== oldKey) view.editing = false;
   renderTree(added);
   renderFile();
   if (reveal && added.length) {
@@ -1736,21 +1959,100 @@ function refreshPreview({ reveal = false } = {}) {
   if (view.selected !== old) $("#fileView").scrollTop = 0;
 
   $("#slugEcho").textContent = c.slug;
-  const n = Object.keys(view.files).filter((p) => !isKeep(p)).length;
-  $("#fileCount").textContent = `${n} files`;
+  renderCount();
 
   // parts of the form that depend on other choices
-  $("#crsFs").hidden = !c.spatial;
-  $("#quartoFmtField").hidden = !c.quarto;
+  const shown = { crsFs: c.spatial, reportFields: c.quarto, htmlFields: c.quarto && ["html", "both"].includes(c.quartoFmt),
+    ciFields: c.github, dockerFields: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr };
+  Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
   Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
     $(`#${t.id}`).closest(".opt").hidden = !$(`#${t.needs}`).checked;
+  });
+  const on = [...c.steps];
+  $$("#stepList .step-row").forEach((row) => {
+    const step = on.find((s) => s.id === row.dataset.step);
+    $(".st-num", row).textContent = step ? numPrefix(on.indexOf(step) + 1, c.numbering) : "off";
   });
 
   renderSummaries(c);
   renderSteps(c);
   drawRidges(Number(c.seed) || 0);
+  recordHistory(tag);
   saveState(getFormState());
   document.dispatchEvent(new Event("setup-change"));
+}
+
+/* ── undo and redo ───────────────────────────────────────────────────── */
+const past = { states: [], at: -1, tag: "", time: 0 };
+
+function renderHistory() {
+  $("#undoBtn").disabled = past.at <= 0;
+  $("#redoBtn").disabled = past.at >= past.states.length - 1;
+}
+
+function recordHistory(tag = "") {
+  const state = JSON.stringify(getFormState());
+  if (state === past.states[past.at]) return;
+  const typing = tag && tag === past.tag && Date.now() - past.time < 1000 && past.at > 0;
+  past.states.length = past.at + 1;
+  if (typing) past.states[past.at] = state;
+  else past.states.push(state);
+  if (past.states.length > 100) past.states.shift();
+  past.at = past.states.length - 1;
+  past.tag = tag;
+  past.time = Date.now();
+  renderHistory();
+}
+
+/* called when another saved project opens, so undo can't put one project's setup in another */
+function clearHistory() {
+  Object.assign(past, { states: [], at: -1, tag: "" });
+  renderHistory();
+}
+
+function travel(by) {
+  const state = past.states[past.at + by];
+  if (!state) return;
+  past.at += by;
+  past.tag = "";
+  applyFormState(JSON.parse(state));
+  markPreset(null);
+  showError("");
+  refreshPreview();
+  renderHistory();
+}
+
+/* ── finding a setting ───────────────────────────────────────────────── */
+const UNITS = ".opt, .field, .pkg, [data-find]";
+let openBefore = null;
+
+function filterSettings() {
+  const query = $("#findSetting").value.trim().toLowerCase();
+  const secs = $$("#cfgForm .sec");
+  if (query && !openBefore) openBefore = secs.map((s) => s.open);
+  let hits = 0;
+  secs.forEach((sec, i) => {
+    const all = $("h3", sec).textContent.toLowerCase().includes(query);
+    const units = $$(UNITS, sec).filter((u) => !u.parentElement.closest("[data-find]"));
+    let any = all;
+    units.forEach((u) => {
+      const text = `${u.textContent} ${u.title} ${u.dataset.find || ""}`.toLowerCase();
+      const hit = all || text.includes(query);
+      u.classList.toggle("miss", !hit);
+      if (hit && !u.closest("[hidden]")) any = true;
+    });
+    $$(".pkg-group", sec).forEach((g) => g.classList.toggle("miss", !$(".pkg:not(.miss, [hidden])", g)));
+    sec.classList.toggle("miss", !any);
+    if (any) hits++;
+    if (query) sec.open = any;
+    else if (openBefore) sec.open = openBefore[i];
+  });
+  if (!query) openBefore = null;
+  $("#cfgForm").classList.toggle("finding", !!query);
+  $("#findNone").hidden = hits > 0;
+  // the form got shorter, so a scrolled page could end up below the results
+  const form = $("#cfgForm");
+  if (query && form.getBoundingClientRect().top < 0) form.scrollIntoView({ behavior: "instant" });
 }
 
 function renderSummaries(c) {
@@ -1761,7 +2063,9 @@ function renderSummaries(c) {
   const text = {
     project: c.name ? c.slug : "Needs a name",
     packages: `${c.pkgs.length + c.customPkgs.length} selected`,
-    pipeline: [useMake(c) && "Makefile", useRunR(c) && "run.R", c.targets && "targets", c.quarto && "Quarto"].filter(Boolean).join(", "),
+    pipeline: [`${c.steps.length} step${c.steps.length === 1 ? "" : "s"}`, useMake(c) && "Makefile", useRunR(c) && "run.R", c.targets && "targets"].filter(Boolean).join(", "),
+    folders: [c.dirs.data, c.dirs.scripts, c.dirs.outputs].join(", "),
+    report: [c.quarto ? "Quarto" : "No report", `${c.fig.ext.toUpperCase()} ${c.fig.width} × ${c.fig.height} in`].join(", "),
     env: [`R ${c.rver}`, ...on("env")].join(", "),
     github: on("github").join(", ") || "Off",
     quality: on("quality").join(", ") || "Off",
@@ -1772,16 +2076,17 @@ function renderSummaries(c) {
 }
 
 function renderSteps(c) {
-  const s = scriptNames(c), d = projDirs(c);
-  const steps = [
-    ["Download", s.dl, `Raw data goes to ${d.data}/raw_data and is never edited by hand.`],
-    ["Clean", s.cl, `Tidy data goes to ${d.data}/clean_data.`],
-    ["Model", s.mod, `Results go to ${d.outputs}/tables.`],
-    ["Visualize", s.viz, `Figures go to ${d.outputs}/figures.`],
-  ];
-  if (c.quarto) steps.push(["Report", s.rpt, "A Quarto document collects the results."]);
-  $("#steps").innerHTML = steps
-    .map(([t, f, p]) => `<li><b>${t}</b><code>${escHtml(f)}</code><p>${escHtml(p)}</p></li>`).join("");
+  const d = projDirs(c);
+  const about = {
+    dl: `Raw data goes to ${d.data}/${d.raw} and is never edited by hand.`,
+    cl: `Tidy data goes to ${d.data}/${d.clean}.`,
+    mod: `Results go to ${d.outputs}/${d.tables}.`,
+    viz: `Figures go to ${d.outputs}/${d.figures}.`,
+  };
+  const list = c.steps.map((s) => [s.title, s.file, about[s.id] || "A step you added."]);
+  if (c.quarto) list.push(["Report", reportFile(c), "A Quarto document collects the results."]);
+  $("#steps").innerHTML = list
+    .map(([t, f, p]) => `<li><b>${escHtml(t)}</b><code>${escHtml(f)}</code><p>${escHtml(p)}</p></li>`).join("");
 }
 
 /* header art: a ridgeline plot drawn from the project's random seed */
@@ -1819,16 +2124,20 @@ function renderToggles() {
 }
 
 function renderPackages() {
-  $("#pkgGrid").innerHTML = PACKAGES.map((p) =>
-    `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core || p.spatial ? " checked" : ""} /><code>${p.label}</code></label>`).join("");
+  const groups = [...new Set(PACKAGES.map((p) => p.group))];
+  $("#pkgGrid").innerHTML = groups.map((g) =>
+    `<div class="pkg-group"><p>${g}</p>` + PACKAGES.filter((p) => p.group === g).map((p) =>
+      `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core ? " checked" : ""} /><code>${p.label}</code></label>`).join("") +
+    "</div>").join("");
 }
 
 function syncSpatialPackages({ keep = false } = {}) {
   const on = $("#spatial").checked;
   PACKAGES.filter((p) => p.spatial).forEach((p) => {
     const input = $(`#pkgGrid input[value="${p.id}"]`);
-    if (!keep || !on) input.checked = on;
+    if (!keep || !on) input.checked = on && !!p.core;
     input.closest(".pkg").hidden = !on;
+    input.closest(".pkg-group").hidden = !on;
   });
 }
 
@@ -1853,6 +2162,10 @@ function resetForm() {
   syncSpatialPackages();
   markPreset(null);
   ["#customVarList", "#customFolderList", "#customPkgList"].forEach((id) => { $(id).innerHTML = ""; });
+  steps = defaultSteps();
+  renderStepRows();
+  edits = {};
+  skipped = [];
   showError("");
   project = null;
 }
@@ -1894,6 +2207,7 @@ function initPreview() {
     view.selected = btn.dataset.path;
     $$("button[aria-current]", tree).forEach((b) => b.removeAttribute("aria-current"));
     btn.setAttribute("aria-current", "true");
+    view.editing = false;
     renderFile();
     $("#fileView").scrollTop = 0;
   });
@@ -1902,7 +2216,102 @@ function initPreview() {
     const dir = e.target.dataset.dir;
     if (dir) view.closed[e.target.open ? "delete" : "add"](dir);
   }, true);
-  $("#copyBtn").addEventListener("click", (e) => copyText(view.files[view.selected], e.currentTarget));
+  $("#copyBtn").addEventListener("click", (e) => copyText(edits[view.keys[view.selected]] ?? view.files[view.selected], e.currentTarget));
+  $("#wrapBtn").addEventListener("click", (e) => {
+    const on = $("#fileView").classList.toggle("wrap");
+    $("#fileEdit").classList.toggle("wrap", on);
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+  });
+  $("#editBtn").addEventListener("click", () => {
+    view.editing = !view.editing;
+    renderFile();
+    if (!view.editing) return;
+    const box = $("#fileEdit");
+    box.setSelectionRange(0, 0);
+    box.scrollTop = 0;
+    box.focus();
+  });
+  $("#fileEdit").addEventListener("input", (e) => saveEdit(e.target.value));
+  $("#revertBtn").addEventListener("click", () => {
+    delete edits[view.keys[view.selected]];
+    refreshPreview();
+  });
+  $("#skipBtn").addEventListener("click", () => {
+    const key = view.keys[view.selected];
+    skipped = skipped.includes(key) ? skipped.filter((k) => k !== key) : [...skipped, key];
+    refreshPreview(); // the README tree lists only the files that are kept
+  });
+}
+
+function initSteps() {
+  const list = $("#stepList");
+  const at = (e) => {
+    const id = e.target.closest(".step-row")?.dataset.step;
+    return [steps.findIndex((s) => s.id === id), id];
+  };
+  // runs before the form's own input handler, which refreshes the preview
+  list.addEventListener("input", (e) => {
+    const [i] = at(e);
+    if (e.target.matches(".st-name")) steps[i].name = e.target.value;
+    else {
+      steps[i].on = e.target.checked;
+      e.target.closest(".step-row").classList.toggle("off", !e.target.checked);
+    }
+  });
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-move], [data-remove]");
+    if (!btn) return;
+    const [i, id] = at(e);
+    const [step] = steps.splice(i, 1);
+    if ("remove" in btn.dataset) {
+      renderStepRows("#addStepBtn");
+    } else {
+      steps.splice(i + Number(btn.dataset.move), 0, step);
+      renderStepRows();
+      const row = $(`[data-step="${id}"]`, list);
+      ($(`[data-move="${btn.dataset.move}"]:not(:disabled)`, row) || $("[data-move]:not(:disabled)", row)).focus();
+    }
+    refreshPreview();
+  });
+  $("#addStepBtn").addEventListener("click", () => {
+    let n = 1;
+    while (steps.some((s) => s.id === `x${n}`)) n++;
+    steps.push({ id: `x${n}`, name: "", on: true });
+    renderStepRows(`[data-step="x${n}"] .st-name`);
+    refreshPreview();
+  });
+}
+
+function initTools() {
+  $("#undoBtn").addEventListener("click", () => travel(-1));
+  $("#redoBtn").addEventListener("click", () => travel(1));
+  document.addEventListener("keydown", (e) => {
+    // text fields keep the browser's own undo
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || $("#builder").hidden || $("dialog[open]") ||
+      e.target.closest("textarea, input:not([type=checkbox])")) return;
+    const key = e.key.toLowerCase();
+    if (key !== "z" && key !== "y") return;
+    e.preventDefault();
+    travel(key === "y" || e.shiftKey ? 1 : -1);
+  });
+
+  const menu = $("#moreMenu");
+  document.addEventListener("click", (e) => {
+    if (menu.open && (!menu.contains(e.target) || e.target.closest("button"))) menu.open = false;
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    menu.open = false;
+    $("summary", menu).focus();
+  });
+  $("#expandBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = true; }));
+  $("#collapseBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = false; }));
+
+  const find = $("#findSetting");
+  find.addEventListener("input", filterSettings);
+  find.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { find.value = ""; filterSettings(); }
+  });
 }
 
 function initPersistence() {
@@ -1938,6 +2347,9 @@ document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   initPreview();
   initPersistence();
+  initSteps();
+  initTools();
+  renderStepRows();
 
   // restore a previous setup: a share link wins over the autosave
   const hashMatch = location.hash.match(/cfg=([^&]+)/);
@@ -1951,15 +2363,16 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("input", (e) => {
     const el = e.target;
-    if (el.id === "importCfgFile") return;
+    if (el.id === "importCfgFile" || el.id === "findSetting") return;
     if (el.value) el.removeAttribute("aria-invalid");
     if (el.id === "spatial") syncSpatialPackages();
     if (el.id === "useRenv" && el.checked) $("#useUvr").checked = false;
     if (el.id === "useUvr" && el.checked) $("#useRenv").checked = false;
     const isOption = !!el.closest(".opt, .pkg") || ["runner", "numbering"].includes(el.id);
+    const isText = el.matches("input:not([type=checkbox])");
     if (isOption) markPreset(null);
     showError("");
-    refreshPreview({ reveal: isOption });
+    refreshPreview({ reveal: isOption, tag: isText ? el.id || el.closest("[data-step]")?.dataset.step || "row" : "" });
   });
   $("#downloadBtn").addEventListener("click", downloadZip);
   $("#resetBtn").addEventListener("click", () => {

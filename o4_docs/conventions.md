@@ -10,9 +10,10 @@ shape of a generated project, change both. Common touch points:
   emitted script/report sources it via `source(here::here("R", "config.R"))`.
 - **Numbered pipeline** — `download → clean → model → visualize → report`, with a
   numbering style (`padded`, `plain`, `alpha`, `upper`, `none`).
-- **Directory tree** — kept identical between the README tree (`buildTree` in
-  `app.js`) and the actual files written (`buildFiles` in `app.js` / the
-  `write_file` calls in `setup.R`).
+- **Directory tree** — `setup.R` writes the default folder and step names. In
+  `app.js` read them from `projDirs(c)` and `c.steps`, never as literals.
+  `buildTree` draws the README tree from the real file list; describe a new file
+  in `treeNotes`.
 
 ## Package catalogue (`PACKAGES` in `app.js`)
 
@@ -22,7 +23,8 @@ shape of a generated project, change both. Common touch points:
 - `vroom` is the default for fast, tidy reading/writing of delimited files
   (`vroom()` / `vroom_write(..., delim = ",")`) — it returns a tibble and works
   cleanly with dplyr.
-- `spatial: true` packages (`sf`, `terra`, `leaflet`) are managed by the spatial
+- `core: true` packages start selected. `group` is the heading in the form.
+- `spatial: true` packages (`sf`, `terra`, `leaflet` and others) are managed by the spatial
   toggle rather than the plain package grid.
 - Plot-composition helpers (`patchwork`, `cowplot`) and cloud I/O
   (`googledrive`) are opt-in catalogue entries.

@@ -57,15 +57,26 @@
       <div class="form-head">
         <h2>Configure</h2>
         <div class="tools">
-          <button type="button" id="saveBtn" class="btn btn-sm btn-primary" title="Save this setup to your account">Save</button>
+          <button type="button" id="undoBtn" class="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button type="button" id="redoBtn" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
           <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
-          <button type="button" id="exportCfgBtn" class="btn btn-sm" title="Save this setup as JSON">Export</button>
-          <button type="button" id="importCfgBtn" class="btn btn-sm" title="Load a setup from JSON">Import</button>
-          <button type="button" id="resetBtn" class="btn btn-sm">Reset</button>
+          <details id="moreMenu" class="menu">
+            <summary class="btn btn-sm">More</summary>
+            <div>
+              <button type="button" id="exportCfgBtn">Export as JSON</button>
+              <button type="button" id="importCfgBtn">Import from JSON</button>
+              <button type="button" id="expandBtn">Open all sections</button>
+              <button type="button" id="collapseBtn">Close all sections</button>
+              <button type="button" id="resetBtn">Reset everything</button>
+            </div>
+          </details>
+          <button type="button" id="saveBtn" class="btn btn-sm btn-primary" title="Save this setup to your account">Save</button>
           <input type="file" id="importCfgFile" accept="application/json" aria-label="Setup file" hidden />
         </div>
+        <input id="findSetting" type="search" placeholder="Find a setting or package" aria-label="Find a setting or package" />
         <p id="saveStatus" class="msg" aria-live="polite"></p>
       </div>
+      <p id="findNone" class="empty" role="status" hidden>No setting matches that. Other CRAN packages can be added under Packages.</p>
         <details class="sec" data-sec="project" open>
           <summary><h3>Project</h3><span class="sec-sum" id="sum-project"></span></summary>
           <div class="sec-body">
@@ -88,18 +99,47 @@
             <input id="crsProj" type="text" value="5070" /><small>5070 is Albers Equal Area, CONUS</small></label><label class="field"><span>Geographic CRS (EPSG)</span>
             <input id="crsGeo" type="text" value="4326" /><small>4326 is WGS 84</small></label></div>
           <div id="pkgGrid" class="pkg-grid" role="group" aria-label="Packages"></div>
-          <p class="sub">Anything else from CRAN</p>
-          <div id="customPkgList" class="custom-list"></div>
-          <button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button>
+          <div class="group" data-find="custom other cran">
+            <p class="sub">Anything else from CRAN</p>
+            <div id="customPkgList" class="custom-list"></div>
+            <button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button>
+          </div>
           </div>
         </details>
         <details class="sec" data-sec="pipeline" open>
           <summary><h3>Pipeline</h3><span class="sec-sum" id="sum-pipeline"></span></summary>
           <div class="sec-body">
+          <div class="group" data-find="steps scripts order rename reorder">
+            <p class="sub">Steps, in the order they run</p>
+            <ol id="stepList" class="step-list"></ol>
+            <button type="button" id="addStepBtn" class="btn btn-sm">Add step</button>
+          </div>
+          <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field"><span>Numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select><small>For scripts and folders</small></label></div>
           <div data-toggles="pipeline"></div>
-          <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field" id="quartoFmtField"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label></div>
-          <div class="row"><label class="field"><span>File numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select></label><label class="field"><span>Random seed</span>
+          <div class="row"><label class="field"><span>Random seed</span>
             <input id="seed" type="number" value="42" /></label></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="folders">
+          <summary><h3>Folder names</h3><span class="sec-sum" id="sum-folders"></span></summary>
+          <div class="sec-body">
+          <div class="row"><label class="field"><span>Data</span><input id="dirData" type="text" value="data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Scripts</span><input id="dirScripts" type="text" value="scripts" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Raw data, inside Data</span><input id="dirRaw" type="text" value="raw_data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Clean data, inside Data</span><input id="dirClean" type="text" value="clean_data" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Outputs</span><input id="dirOutputs" type="text" value="outputs" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Figures, inside Outputs</span><input id="dirFigures" type="text" value="figures" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Tables, inside Outputs</span><input id="dirTables" type="text" value="tables" autocapitalize="none" spellcheck="false" /></label></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="report">
+          <summary><h3>Report and figures</h3><span class="sec-sum" id="sum-report"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="report"></div>
+          <div id="reportFields" class="group">
+            <div class="row"><label class="field"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label><label class="field"><span>Report file name</span><input id="reportName" type="text" value="report_data" autocapitalize="none" spellcheck="false" /></label></div>
+            <div class="row" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label></div>
+          </div>
+          <div class="row"><label class="field"><span>ggplot2 theme</span><select id="plotTheme"><option value="minimal">Minimal</option><option value="bw">Black and white</option><option value="classic">Classic</option><option value="light">Light</option><option value="void">Void</option></select></label><label class="field"><span>Plot text size</span><input id="plotBase" type="number" value="13" min="6" max="40" step="1" /></label></div>
+          <div class="row"><label class="field"><span>Figure format</span><select id="figFormat"><option value="png">PNG</option><option value="pdf">PDF</option><option value="tiff">TIFF</option><option value="jpeg">JPEG</option></select></label><label class="field"><span>Resolution (dpi)</span><input id="figDpi" type="number" value="300" min="72" max="1200" step="1" /></label></div>
+          <div class="row"><label class="field"><span>Figure width (in)</span><input id="figWidth" type="number" value="10" min="1" max="50" step="0.1" /></label><label class="field"><span>Figure height (in)</span><input id="figHeight" type="number" value="7" min="1" max="50" step="0.1" /></label></div>
           </div>
         </details>
         <details class="sec" data-sec="env">
@@ -108,6 +148,7 @@
           <div data-toggles="env"></div>
           <div class="row"><label class="field"><span>Minimum R version</span>
             <input id="rversion" type="text" value="4.3" /></label></div>
+          <div class="row" id="dockerFields"><label class="field"><span>Docker base image</span><select id="dockerBase"><option value="r-ver">rocker/r-ver, R only</option><option value="tidyverse">rocker/tidyverse</option><option value="verse">rocker/verse, adds TeX</option><option value="geospatial">rocker/geospatial</option></select></label></div>
           </div>
         </details>
         <details class="sec" data-sec="github" open>
@@ -116,12 +157,17 @@
           <label class="field"><span>Username or organization</span>
             <input id="ghOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" /><small>Adds CI and Codespaces badges to the README.</small></label>
           <div data-toggles="github"></div>
+          <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label></div>
           </div>
         </details>
         <details class="sec" data-sec="quality">
           <summary><h3>Code quality</h3><span class="sec-sum" id="sum-quality"></span></summary>
           <div class="sec-body">
           <div data-toggles="quality"></div>
+          <div id="styleFields" class="group">
+            <div class="row"><label class="field"><span>Line length</span><input id="lineWidth" type="number" value="100" min="40" max="200" step="1" /></label><label class="field"><span>Indent (spaces)</span><input id="indentWidth" type="number" value="2" min="1" max="8" step="1" /></label></div>
+            <div class="row" id="nameStyleField"><label class="field"><span>Object names</span><select id="nameStyle"><option value="snake_case">snake_case</option><option value="camelCase">camelCase</option><option value="dotted.case">dotted.case</option></select><small>Checked by lintr</small></label></div>
+          </div>
           </div>
         </details>
         <details class="sec" data-sec="sharing">
@@ -134,12 +180,16 @@
         <details class="sec" data-sec="custom">
           <summary><h3>Custom variables and folders</h3><span class="sec-sum" id="sum-custom"></span></summary>
           <div class="sec-body">
+          <div class="group" data-find="constants">
           <p class="sub">Constants added to the end of <code>R/config.R</code></p>
           <div id="customVarList" class="custom-list"></div>
           <button type="button" id="addVarBtn" class="btn btn-sm">Add variable</button>
+          </div>
+          <div class="group" data-find="directories">
           <p class="sub">Extra folders in the project root</p>
           <div id="customFolderList" class="custom-list"></div>
           <button type="button" id="addFolderBtn" class="btn btn-sm">Add folder</button>
+          </div>
           </div>
         </details>
     </form>
@@ -148,8 +198,10 @@
       <div class="files">
         <nav id="fileTree" class="tree" aria-label="Project files"></nav>
         <div class="viewer">
-          <div class="viewer-head"><span id="filePath"></span><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div>
+          <div class="viewer-head"><span id="filePath"></span><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div></div>
+          <p id="fileNote" class="file-note" hidden><span id="fileNoteText"></span> <button id="revertBtn" type="button" class="linkish">Revert</button></p>
           <pre id="fileView" aria-label="File contents"></pre>
+          <textarea id="fileEdit" aria-label="Edit file contents" spellcheck="false" autocapitalize="none" hidden></textarea>
         </div>
       </div>
       <div class="ship">
@@ -198,9 +250,10 @@
     <h2>Questions</h2>
     <div>
       <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
+      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want. Share links include both.</p></details>
       <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
       <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
-      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
+      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
       <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
       <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. The starter scripts are mostly commented out, so the first run mainly tests that the environment installs.</p></details>
     </div>
