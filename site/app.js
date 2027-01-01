@@ -3370,7 +3370,8 @@ function renderGo() {
   const n = go.shown.length;
   $("#goList").innerHTML = go.shown.map((item, i) => goRow(item, i, query)).join("");
   $("#goList").scrollTop = 0;
-  $("#goCount").textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : "Nothing matches that.";
+  const found = n === 1 ? "1 result" : `${n} results`;
+  $("#goCount").textContent = n ? found : "Nothing matches that.";
   $("#goCount").classList.toggle("unseen", n > 0);
 }
 
