@@ -9,6 +9,9 @@
 "use strict";
 
 const API = "https://api.github.com";
+/* Both values are public. Until both are set, only the access-token form shows.
+ * The exchange origin must also be in connect-src in index.html. */
+const OAUTH = { clientId: "", exchange: "" };
 const gh = {
   token: "", user: null, scopes: null,
   busy: false,
@@ -69,9 +72,11 @@ function suggestTopics(c) {
 }
 
 /* ── dialog state ────────────────────────────────────────────────────── */
+const scopesFor = (o) => [o.isPrivate ? "repo" : "public_repo", ...(o.c.github ? ["workflow"] : [])];
+
 function refreshDialog() {
   const o = publishOptions();
-  const scopes = [o.isPrivate ? "repo" : "public_repo", ...(o.c.github ? ["workflow"] : [])];
+  const scopes = scopesFor(o);
   $("#ghTokenLink").href = "https://github.com/settings/tokens/new?" +
     new URLSearchParams({ description: "R Project Template", scopes: scopes.join(",") });
 
@@ -138,8 +143,58 @@ function checkName() {
 }
 
 /* ── connect ─────────────────────────────────────────────────────────── */
-async function connect() {
-  const token = $("#ghToken").value.trim();
+let login = null; // the login attempt in progress: { state, verifier }
+
+const base64url = (bytes) =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const randomText = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
+
+async function startLogin() {
+  ghError("");
+  // opened before any await, or the browser blocks it
+  const popup = window.open("", "ghLogin", "popup,width=600,height=760");
+  if (!popup) { ghError("Your browser blocked the GitHub window. Allow pop-ups for this page and try again."); return; }
+  const attempt = login = { state: randomText(), verifier: randomText() };
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(attempt.verifier));
+  popup.location.href = "https://github.com/login/oauth/authorize?" + new URLSearchParams({
+    client_id: OAUTH.clientId,
+    redirect_uri: new URL("callback.html", location.href).href,
+    scope: scopesFor(publishOptions()).join(" "),
+    state: attempt.state,
+    code_challenge: base64url(new Uint8Array(hash)),
+    code_challenge_method: "S256",
+  });
+}
+
+async function finishLogin(search) {
+  const q = new URLSearchParams(search);
+  if (!login || q.get("state") !== login.state) return; // another tab's login, or a forged one
+  const { verifier } = login;
+  login = null;
+  if (q.get("error")) {
+    ghError(q.get("error") === "access_denied" ? "GitHub login was cancelled." : q.get("error_description") || "GitHub login failed.");
+    return;
+  }
+  const btn = $("#ghLoginBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch(OAUTH.exchange, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: q.get("code"), verifier }),
+    });
+    const { token } = await res.json();
+    if (!token) throw new Error("no token");
+    await connect(token);
+  } catch {
+    ghError("Could not finish the GitHub login. Try again, or use an access token.");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function connect(token) {
   ghError("");
   // header values must be printable ASCII
   if (!/^[\x21-\x7e]+$/.test(token)) { ghError("Paste an access token first."); return; }
@@ -253,7 +308,7 @@ async function publish() {
   if (!ghRepoFor(o.owner, o.name)) { ghError("Enter a valid owner and repository name."); return; }
   const missing = missingScopes(o);
   if (missing.length) {
-    ghError(`This token is missing the ${missing.join(" and ")} scope. Disconnect and create one with the link.`);
+    ghError(`This token is missing the ${missing.join(" and ")} scope. Disconnect, then connect again.`);
     return;
   }
 
@@ -336,7 +391,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#ghDlgOwner").addEventListener("change", (e) => { $("#ghOwner").value = e.target.value.trim(); refreshPreview(); });
 
   $("#ghCiOn").addEventListener("click", () => { $("#useGithub").checked = true; refreshPreview(); refreshDialog(); });
-  $("#ghAuthForm").addEventListener("submit", (e) => { e.preventDefault(); void connect(); });
+  if (OAUTH.clientId && OAUTH.exchange) {
+    $("#ghLoginBox").hidden = false;
+    $("#ghTokenBox").open = false;
+    $("#ghLoginBtn").addEventListener("click", () => void startLogin());
+    new BroadcastChannel("gh-login").onmessage = (e) => void finishLogin(e.data);
+  }
+  $("#ghAuthForm").addEventListener("submit", (e) => { e.preventDefault(); void connect($("#ghToken").value.trim()); });
   $("#ghDisconnect").addEventListener("click", disconnect);
   $("#ghPush").addEventListener("click", publish);
 

@@ -20,7 +20,8 @@ preview. Then either:
 - **Download zip**: built in your browser, nothing is uploaded.
 - **Create GitHub repo**: creates the repository (personal or organization) and
   pushes the project as one commit, with topics, CI and README badges set up.
-  This needs a GitHub access token, which stays in the tab's memory and is sent
+  Connect with a GitHub login (once [configured](o4_docs/workflow.md#github-login))
+  or an access token. Either way the token stays in the tab's memory and is sent
   only to `api.github.com`. Prefer no token? The same dialog writes the
   equivalent `gh` commands.
 

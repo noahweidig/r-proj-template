@@ -167,8 +167,8 @@
     <div>
       <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
       <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
-      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else.</p></details>
-      <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
+      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function.</p></details>
+      <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
       <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. The starter scripts are mostly commented out, so the first run mainly tests that the environment installs.</p></details>
     </div>
   </section>
@@ -207,12 +207,18 @@
 
       <div id="paneWeb" role="tabpanel" aria-labelledby="tabWeb">
         <div id="ghAuth">
-          <p>GitHub needs an access token to create a repository for you. <a id="ghTokenLink" target="_blank" rel="noopener">Create one on GitHub</a> with the scopes already ticked, set it to expire in 7 days, and paste it here.</p>
+          <div id="ghLoginBox" hidden>
+            <button type="button" id="ghLoginBtn" class="btn btn-block">Log in with GitHub</button>
+            <small>GitHub will ask you to let this page write to your repositories. The login token stays in this tab's memory.</small>
+          </div>
+          <details id="ghTokenBox" open><summary>Use an access token</summary>
+          <p><a id="ghTokenLink" target="_blank" rel="noopener">Create one on GitHub</a> with the scopes already ticked, set it to expire in 7 days, and paste it here.</p>
           <form id="ghAuthForm" class="join">
             <input id="ghToken" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false" aria-label="Access token" />
             <button id="ghConnect" class="btn">Connect</button>
           </form>
           <small>Kept in this tab's memory and sent only to api.github.com. Fine-grained tokens also work with Administration, Contents and Workflows set to write.</small>
+          </details>
         </div>
         <div id="ghUser" class="who" hidden><img id="ghAvatar" alt="" width="32" height="32" /><span>Connected as <b id="ghLogin"></b></span><button type="button" id="ghDisconnect" class="linkish">Disconnect</button></div>
         <p id="ghError" class="msg bad" role="alert"></p>
@@ -233,7 +239,7 @@
       <div class="tools"><a id="ghDoneRepo" class="btn btn-primary" target="_blank" rel="noopener">Open repository</a><a id="ghDoneActions" class="btn" target="_blank" rel="noopener">Watch the CI run</a><a id="ghDoneSpace" class="btn" target="_blank" rel="noopener">Open in Codespaces</a></div>
       <p class="sub">Clone it</p>
       <pre id="ghClone" class="cli"></pre>
-      <p>Finished with the token? <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">Revoke it on GitHub</a>.</p>
+      <p>Finished with the token? Revoke <a href="https://github.com/settings/applications" target="_blank" rel="noopener">a login</a> or <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">an access token</a> on GitHub.</p>
     </div>
   </dialog>
 </body>
