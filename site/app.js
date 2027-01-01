@@ -285,6 +285,7 @@ function applyFormState(state) {
 
 /* the account project this form belongs to: { id, saved: form state as last saved } */
 let project = null;
+const setProject = (p) => { project = p; };
 
 /* stored together, so a form is never matched with another tab's project */
 function saveState(state) {

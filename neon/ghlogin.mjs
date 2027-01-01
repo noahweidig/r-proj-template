@@ -181,7 +181,7 @@ async function route(request) {
     return reply(204);
   }
 
-  const id = pathname.match(/^\/projects\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/)?.[1];
+  const id = /^\/projects\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/.exec(pathname)?.[1];
   if (!id && !["/me", "/projects"].includes(pathname)) throw new HttpError(404, "not_found");
   const user = await requireUser(request);
   if (id) return oneProject(request, user, id);

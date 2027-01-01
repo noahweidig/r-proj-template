@@ -70,7 +70,7 @@ function restoreAccount() {
   if (session) loadProjects().catch((e) => acctMsg(e.message));
 }
 
-function signIn({ fail = acctMsg, then } = {}) {
+function signIn({ fail = acctMsg, next } = {}) {
   fail("");
   void startLogin({
     fail,
@@ -78,7 +78,7 @@ function signIn({ fail = acctMsg, then } = {}) {
       try {
         setAccount(await server("POST", "session", grant));
         await loadProjects();
-        await then?.();
+        await next?.();
       } catch (e) {
         fail(e.message);
       }
@@ -88,7 +88,7 @@ function signIn({ fail = acctMsg, then } = {}) {
 
 /* the form stays, but no longer belongs to a project */
 function forgetAccount() {
-  project = null;
+  setProject(null);
   setAccount(null);
   refreshPreview();
 }
@@ -129,7 +129,7 @@ async function saveProject() {
     return;
   }
   showError("");
-  if (!acct.session) { signIn({ fail: showError, then: saveProject }); return; }
+  if (!acct.session) { signIn({ fail: showError, next: saveProject }); return; }
   if (acct.saving) return;
 
   acct.saving = true;
@@ -140,12 +140,12 @@ async function saveProject() {
     putInList(p);
     // skip if another project was opened while this was saving
     if (project === target) {
-      project = { id: p.id, saved: JSON.stringify(config) };
+      setProject({ id: p.id, saved: JSON.stringify(config) });
       saveState(getFormState());
     }
   } catch (e) {
     if (e.status === 404 && project === target) {
-      project = null;
+      setProject(null);
       showError("This project was deleted. Press Save to store it as a new one.");
     } else {
       showError(e.message);
@@ -169,7 +169,7 @@ async function openProject(id) {
   showBuilder();
   resetForm(); // fields added since the project was saved get their defaults
   applyFormState(p.config);
-  project = { id, saved: currentState() };
+  setProject({ id, saved: currentState() });
   refreshPreview();
 }
 
@@ -195,7 +195,7 @@ const ACTIONS = {
     if (!confirm(`Delete "${name}"? This can't be undone.`)) return;
     await server("DELETE", `projects/${id}`);
     acct.projects = acct.projects.filter((p) => p.id !== id);
-    if (project?.id === id) { project = null; refreshPreview(); }
+    if (project?.id === id) { setProject(null); refreshPreview(); }
   },
 };
 
@@ -217,7 +217,8 @@ async function runAction(btn) {
 /* ── delete account ──────────────────────────────────────────────────── */
 function askDeleteAccount() {
   const n = acct.projects?.length;
-  $("#deleteCount").textContent = n ? `your account and ${n} saved ${n === 1 ? "project" : "projects"}` : "your account and any saved projects";
+  const noun = n === 1 ? "project" : "projects";
+  $("#deleteCount").textContent = `your account and ${n || "any"} saved ${noun}`;
   $("#deleteName").textContent = acct.user.login;
   $("#deleteInput").value = "";
   $("#deleteMsg").textContent = "";
@@ -241,10 +242,12 @@ async function deleteAccount() {
 /* ── rendering ───────────────────────────────────────────────────────── */
 function renderSave() {
   const dirty = isDirty(), btn = $("#saveBtn");
-  btn.textContent = acct.saving ? "Saving" : project && !dirty ? "Saved" : "Save";
-  btn.disabled = acct.saving || (!!project && !dirty);
-  const name = project && JSON.parse(project.saved).projName;
-  $("#saveStatus").textContent = project ? `Editing ${name}${dirty ? " (unsaved changes)" : ""}` : "";
+  const clean = !!project && !dirty;
+  btn.textContent = clean ? "Saved" : "Save";
+  if (acct.saving) btn.textContent = "Saving";
+  btn.disabled = acct.saving || clean;
+  const note = dirty ? " (unsaved changes)" : "";
+  $("#saveStatus").textContent = project ? `Editing ${JSON.parse(project.saved).projName}${note}` : "";
 }
 
 const savedOn = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -274,7 +277,8 @@ function renderProjects() {
 
   let empty = "";
   if (!acct.projects) empty = "Loading your projects.";
-  else if (!inTab.length) empty = archived ? "No archived projects." : "No projects yet. Set one up in the builder and press Save.";
+  else if (!inTab.length && archived) empty = "No archived projects.";
+  else if (!inTab.length) empty = "No projects yet. Set one up in the builder and press Save.";
   else if (!shown.length) empty = "No projects match that search.";
   $("#projEmpty").textContent = empty;
 }
