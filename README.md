@@ -20,7 +20,8 @@ own files, or leave files out. Undo covers all of it. **Changed** lists only the
 settings that differ from the defaults, and **More > Save as my starting point**
 keeps your setup in the browser for the next project. Starter scripts can be
 commented-out templates, headings only, or a working example that runs end to
-end. The page also lists settings that would fail later. Then either:
+end. **Find in my files** selects the packages your existing scripts use, and each
+package can be loaded with `library()` or only installed. The page also lists settings that would fail later. Then either:
 
 - **Download zip**: built in your browser, nothing is uploaded.
 - **Create GitHub repo**: creates the repository (personal or organization) and
