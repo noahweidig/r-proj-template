@@ -34,7 +34,7 @@ Pages automatically when the push touches `site/`. Enable Pages once under
 ## GitHub login
 
 1. Create an OAuth App at <https://github.com/settings/applications/new> with
-   callback URL `https://noahweidig.github.io/r-proj-template/callback.html`.
+   callback URL `https://noahweidig.com/r-proj-template/callback.html`.
 2. Deploy the function from the repo root, in a Neon project in a region that
    supports Functions:
 
@@ -43,7 +43,7 @@ Pages automatically when the push touches `site/`. Enable Pages once under
    neon functions deploy ghlogin --src neon/ghlogin.mjs \
      --env GITHUB_CLIENT_SECRET=... \
      --config-var GITHUB_CLIENT_ID=... \
-     --config-var ALLOWED_ORIGIN=https://noahweidig.github.io
+     --config-var ALLOWED_ORIGIN=https://noahweidig.com
    ```
 
 3. Put the client ID and function URL in `OAUTH` in `site/github.js`, and add the
