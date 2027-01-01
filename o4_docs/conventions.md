@@ -10,7 +10,7 @@ shape of a generated project, change both. Common touch points:
   emitted script/report sources it via `source(here::here("R", "config.R"))`.
 - **Numbered pipeline** — `download → clean → model → visualize → report`, with a
   numbering style (`padded`, `plain`, `alpha`, `upper`, `none`).
-- **Directory tree** — kept identical between the live preview (`buildTree` in
+- **Directory tree** — kept identical between the README tree (`buildTree` in
   `app.js`) and the actual files written (`buildFiles` in `app.js` / the
   `write_file` calls in `setup.R`).
 
@@ -31,7 +31,7 @@ shape of a generated project, change both. Common touch points:
 
 When a catalogue or structure change lands, update the user-facing copy too:
 
-1. `index.html` — feature cards, the **All options** table, and the FAQ.
+1. `TOGGLES` / `PACKAGES` in `app.js` (labels and hints) and the FAQ in `index.html`.
 2. `README.md` (repo root) — the "what you get" tree and the reproducibility
    bullet list.
 3. The generated `README.md` (`genReadme` in `app.js`, and the README block in
@@ -40,7 +40,8 @@ When a catalogue or structure change lands, update the user-facing copy too:
 ## Static-site rules
 
 - No build step, no external runtime dependencies beyond the vendored JSZip /
-  FileSaver. Everything runs client-side.
+  FileSaver, except `api.github.com` when the user publishes. Everything runs
+  client-side.
 - Icons are inline SVG (including the favicon) — no emoji glyphs, so rendering is
   consistent across platforms.
 - Styling is theme-aware through CSS custom properties; support both light and

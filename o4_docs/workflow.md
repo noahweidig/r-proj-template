@@ -20,9 +20,9 @@ Most changes touch what the scaffolder *emits*. The workflow is:
    structure, copy) or only the builder UI.
 2. If it affects the emitted project, update **both** `site/app.js` **and**
    `setup.R` so the two generators stay in parity (see `conventions.md`).
-3. Update user-facing copy in `index.html` (feature cards, the options table,
-   the FAQ) and the root `README.md` if the structure or catalogue changed.
-4. Sanity-check the JS: `node --check site/app.js`.
+3. Update user-facing copy (`TOGGLES` hints in `app.js`, the FAQ in `index.html`)
+   and the root `README.md` if the structure or catalogue changed.
+4. Sanity-check the JS: `node --check site/app.js && node --check site/github.js`.
 5. Preview locally and click **Download** to inspect the generated zip.
 
 ## Deploy
@@ -33,7 +33,7 @@ Pages automatically when the push touches `site/`. Enable Pages once under
 
 ## Quick checks before a PR
 
-- [ ] `node --check site/app.js` passes.
+- [ ] `node --check` passes for `site/app.js` and `site/github.js`.
 - [ ] `setup.R` and `app.js` agree on the emitted structure.
-- [ ] The live preview tree matches what the zip actually contains.
+- [ ] The generated README tree matches what the zip actually contains.
 - [ ] Root `README.md` reflects any structural or catalogue changes.

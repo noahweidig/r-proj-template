@@ -1,7 +1,7 @@
 /* =============================================================================
  *  R Project Scaffolder — client-side project generator
  *  Mirrors the output of setup.R, parameterized by the form. Builds a zip
- *  entirely in the browser (JSZip) — nothing is uploaded anywhere.
+ *  entirely in the browser (JSZip). github.js handles the optional push.
  * ========================================================================== */
 
 "use strict";
@@ -12,8 +12,6 @@
 const SVG_ATTRS =
   'class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
   'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-const FLASK_SVG =
-  `<svg ${SVG_ATTRS}><path d="M9 2h6"/><path d="M10 2v6.5L4.8 17.4A1 1 0 0 0 5.66 19h12.68a1 1 0 0 0 .86-1.6L14 8.5V2"/><path d="M7 15h10"/></svg>`;
 const CHECK_SVG =
   `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 const X_SVG =
@@ -46,6 +44,44 @@ const PACKAGES = [
   { id: "leaflet",   label: "leaflet",   comment: "interactive web maps",       spatial: true },
 ];
 
+/* ── on/off options ──────────────────────────────────────────────────────
+ * Rendered into [data-toggles="<group>"]. `id` is also the saved-state key.
+ * ----------------------------------------------------------------------- */
+const TOGGLES = {
+  type: [
+    { id: "spatial", label: "Spatial project", hint: "Adds sf, terra, leaflet and CRS settings", on: true },
+  ],
+  pipeline: [
+    { id: "useTargets", label: "targets", hint: "Reruns only the steps whose inputs changed" },
+    { id: "useQuarto", label: "Quarto report", hint: "A report document as the last step", on: true },
+    { id: "useSessionInfo", label: "Session log", hint: "Writes sessionInfo() on every run" },
+  ],
+  env: [
+    { id: "useRenv", label: "renv", hint: "Pins R package versions", on: true },
+    { id: "useUvr", label: "uvr", hint: "Fast package manager, replaces renv" },
+    { id: "useRprofile", label: ".Rprofile and .Renviron", hint: "Session defaults and a secrets template", on: true },
+    { id: "useDocker", label: "Dockerfile", hint: "Pins the operating system and R version" },
+  ],
+  github: [
+    { id: "useGithub", label: "Git and CI", hint: ".gitignore and a GitHub Actions workflow", on: true },
+    { id: "useDevcontainer", label: "Codespaces", hint: "Dev container for Codespaces and VS Code" },
+    { id: "useGhTemplates", label: "Issue and PR templates", hint: "Also turns on Dependabot for Actions" },
+    { id: "useContributing", label: "Community files", hint: "CONTRIBUTING and a code of conduct" },
+  ],
+  quality: [
+    { id: "useTestthat", label: "testthat", hint: "A tests/ folder with a first test" },
+    { id: "useLintr", label: "lintr", hint: ".lintr and .editorconfig" },
+    { id: "useAir", label: "air", hint: "Formatter settings and a CI format check" },
+    { id: "useAirPersistentLineBreaks", label: "Keep manual line breaks", hint: "air leaves your own line breaks alone", on: true, needs: "useAir" },
+    { id: "usePrecommit", label: "pre-commit", hint: "Checks on every commit" },
+  ],
+  sharing: [
+    { id: "useCitation", label: "CITATION.cff", hint: "Gives the repository a citation button on GitHub" },
+    { id: "useZenodo", label: "Zenodo metadata", hint: "For archiving releases with a DOI" },
+    { id: "useDataDict", label: "Data dictionary", hint: "A variable table and a README for the data folder" },
+  ],
+};
+
 /* ── presets ─────────────────────────────────────────────────────────────
  * Each preset patches the form. Keys map to element ids; pkgs lists which
  * package chips to check (spatial pkgs are managed by the spatial toggle).
@@ -54,7 +90,7 @@ const PRESETS = {
   spatial: {
     spatial: true,
     numbering: "padded",
-    pkgs: ["here", "tidyverse", "vroom", "janitor", "sf", "terra"],
+    pkgs: ["here", "tidyverse", "vroom", "janitor", "sf", "terra", "leaflet"],
     flags: { useRenv: true, useQuarto: true, useGithub: true, useRprofile: true,
              useDocker: false, useTestthat: false, useLintr: false, useAir: false, useUvr: false,
              usePrecommit: false, useCitation: false, useDataDict: true,
@@ -111,6 +147,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const year  = () => new Date().getFullYear();
 const pad   = (s, n) => (s + " ".repeat(n)).slice(0, n);
 
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const shQuote = (v) => `'${String(v).replace(/'/g, "'\\''")}'`;
+
 /* ── numbering helpers ───────────────────────────────────────────────── */
 function numPrefix(n, style) {
   switch (style) {
@@ -143,12 +182,11 @@ function addVarRow(name = "", value = "", comment = "") {
   const row = document.createElement("div");
   row.className = "custom-row";
   row.innerHTML =
-    `<input type="text" class="cv-name"  placeholder="VAR_NAME" value="${name.replace(/"/g,'&quot;')}" />` +
-    `<input type="text" class="cv-value" placeholder="value or &quot;string&quot;" value="${value.replace(/"/g,'&quot;')}" />` +
-    `<input type="text" class="cv-comment" placeholder="comment (optional)" value="${comment.replace(/"/g,'&quot;')}" />` +
-    `<button type="button" class="remove-btn" aria-label="Remove row">${X_SVG}</button>`;
+    `<input type="text" aria-label="Variable name" class="cv-name"  placeholder="VAR_NAME" value="${escHtml(name)}" />` +
+    `<input type="text" aria-label="Variable value" class="cv-value" placeholder="value or &quot;string&quot;" value="${escHtml(value)}" />` +
+    `<input type="text" aria-label="Variable comment" class="cv-comment" placeholder="comment (optional)" value="${escHtml(comment)}" />` +
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
-  row.querySelectorAll("input").forEach((i) => i.addEventListener("input", refreshPreview));
   document.getElementById("customVarList").appendChild(row);
 }
 
@@ -156,10 +194,9 @@ function addFolderRow(path = "") {
   const row = document.createElement("div");
   row.className = "custom-row";
   row.innerHTML =
-    `<input type="text" class="cf-path" placeholder="04_docs/notes" value="${path.replace(/"/g,'&quot;')}" />` +
-    `<button type="button" class="remove-btn" aria-label="Remove row">${X_SVG}</button>`;
+    `<input type="text" aria-label="Folder path" class="cf-path" placeholder="04_docs/notes" value="${escHtml(path)}" />` +
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
-  row.querySelector("input").addEventListener("input", refreshPreview);
   document.getElementById("customFolderList").appendChild(row);
 }
 
@@ -175,7 +212,8 @@ function readCustomVars() {
 
 function readCustomFolders() {
   return $$(".custom-row", document.getElementById("customFolderList"))
-    .map((r) => r.querySelector(".cf-path").value.trim())
+    .map((r) => r.querySelector(".cf-path").value
+      .split(/[\\/]+/).map((seg) => seg.trim()).filter((seg) => seg && seg !== "." && seg !== "..").join("/"))
     .filter(Boolean);
 }
 
@@ -183,11 +221,10 @@ function addPkgRow(name = "", comment = "") {
   const row = document.createElement("div");
   row.className = "custom-row";
   row.innerHTML =
-    `<input type="text" class="cp-name" placeholder="pkgname" value="${name.replace(/"/g,'&quot;')}" />` +
-    `<input type="text" class="cp-comment" placeholder="comment (optional)" value="${comment.replace(/"/g,'&quot;')}" />` +
-    `<button type="button" class="remove-btn" aria-label="Remove row">${X_SVG}</button>`;
+    `<input type="text" aria-label="Package name" class="cp-name" placeholder="pkgname" value="${escHtml(name)}" />` +
+    `<input type="text" aria-label="Package comment" class="cp-comment" placeholder="comment (optional)" value="${escHtml(comment)}" />` +
+    `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
-  row.querySelectorAll("input").forEach((i) => i.addEventListener("input", refreshPreview));
   document.getElementById("customPkgList").appendChild(row);
 }
 
@@ -205,14 +242,10 @@ function readCustomPackages() {
  * be written straight back into the inputs on restore.
  * ----------------------------------------------------------------------- */
 const STATE_KEY = "rpt-config-v1";
-const TOGGLE_IDS = [
-  "useRenv", "useQuarto", "useGithub", "useRprofile", "useDocker", "useTestthat",
-  "useLintr", "useAir", "useUvr", "useAirPersistentLineBreaks", "usePrecommit", "useCitation", "useDataDict", "useContributing",
-  "useZenodo", "useSessionInfo", "useTargets", "useDevcontainer", "useGhTemplates",
-];
+const TOGGLE_IDS = Object.values(TOGGLES).flat().map((t) => t.id).filter((id) => id !== "spatial");
 const FIELD_IDS = [
   "projName", "author", "email", "orcid", "description",
-  "crsProj", "crsGeo", "seed", "rversion", "numbering", "license", "runner", "quartoFmt",
+  "crsProj", "crsGeo", "seed", "rversion", "numbering", "license", "runner", "quartoFmt", "ghOwner",
 ];
 
 function getFormState() {
@@ -241,7 +274,7 @@ function applyFormState(state) {
   if (Array.isArray(state.pkgIds)) {
     $$("#pkgGrid input").forEach((i) => { i.checked = state.pkgIds.includes(i.value); });
   }
-  syncSpatialPackages();
+  syncSpatialPackages({ keep: Array.isArray(state.pkgIds) });
   document.getElementById("customVarList").innerHTML = "";
   document.getElementById("customFolderList").innerHTML = "";
   document.getElementById("customPkgList").innerHTML = "";
@@ -314,11 +347,17 @@ function readConfig() {
     targets: $("#useTargets").checked,
     devcontainer: $("#useDevcontainer").checked,
     ghTemplates:  $("#useGhTemplates").checked,
+    ghRepo:     ghRepoFor($("#ghOwner").value.trim(), slugify($("#projName").value || "my-project")),
     date:       today(),
     customVars:    readCustomVars(),
     customFolders: readCustomFolders(),
     customPkgs:    readCustomPackages(),
   };
+}
+
+/* "owner/name" when the owner is a valid GitHub login, otherwise "" */
+function ghRepoFor(owner, repo) {
+  return /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(owner) && repo ? `${owner}/${repo}` : "";
 }
 
 const useMake = (c) => c.runner === "make" || c.runner === "both";
@@ -395,7 +434,9 @@ function genConfig(c) {
   }
   L.push(
     "# Visual theme ----",
-    "theme_set(theme_minimal(base_size = 13))",
+    hasTidy
+      ? "theme_set(theme_minimal(base_size = 13))"
+      : 'if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_set(ggplot2::theme_minimal(base_size = 13))',
     "",
     "# Reproducibility ----",
     `set.seed(${c.seed})`,
@@ -542,6 +583,8 @@ function genQmd(c) {
 function genReadme(c) {
   const tree = buildTree(c, c.slug);
   const badges = [];
+  if (c.ghRepo && c.github) badges.push(`[![CI](https://github.com/${c.ghRepo}/actions/workflows/ci.yml/badge.svg)](https://github.com/${c.ghRepo}/actions/workflows/ci.yml)`);
+  if (c.ghRepo && c.devcontainer) badges.push(`[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/${c.ghRepo})`);
   badges.push("![R](https://img.shields.io/badge/R-%E2%89%A5" + c.rver + "-276DC3?logo=r&logoColor=white)");
   if (c.uvr)    badges.push("![uvr](https://img.shields.io/badge/reproducible-uvr-2C8E5A)");
   if (c.renv)   badges.push("![renv](https://img.shields.io/badge/reproducible-renv-2C8E5A)");
@@ -561,6 +604,8 @@ function genReadme(c) {
     "",
     "## Overview", "",
     c.desc || "A short description of the project, its goals, and key outputs.", "",
+    ...(c.ghRepo ? ["## Get the code", "", "```sh",
+      `git clone https://github.com/${c.ghRepo}.git`, "```", ""] : []),
     "## Project Structure", "", "```", ...tree, "```", "",
     "## Workflow", "", "Run scripts in numbered order:", ""
   );
@@ -624,8 +669,8 @@ function buildTree(c, root) {
   if (c.contributing) { add("├── CONTRIBUTING.md          # how to contribute"); add("├── CODE_OF_CONDUCT.md"); }
   if (c.citation) add("├── CITATION.cff             # how to cite this work");
   if (c.zenodo) add("├── .zenodo.json             # archival metadata for a DOI");
-  if (c.uvr) { add("├── uvr.toml                # uvr manifest"); add("├── uvr.lock                # pinned package versions"); }
-  if (c.renv) add("├── renv.lock                # pinned package versions");
+  if (c.uvr) { add("├── uvr.toml                # uvr manifest (created by uvr init)"); add("├── uvr.lock                # pinned package versions"); }
+  if (c.renv) add("├── renv.lock                # pinned versions (created by renv::init())");
   if (c.rprofile) { add("├── .Rprofile                # session defaults / renv autoload"); add("├── .Renviron                # environment variables (template)"); }
   if (useMake(c)) add("├── Makefile                 # run the pipeline with `make`");
   if (useRunR(c)) add("├── run.R                    # run the whole pipeline with one Rscript");
@@ -997,7 +1042,8 @@ function genRprofile(c) {
     "  stringsAsFactors = FALSE,",
     "  scipen = 999,",
     '  warnPartialMatchArgs = TRUE,',
-    '  repos = c(CRAN = "https://cloud.r-project.org")',
+    "  # CI sets RSPM to a mirror with prebuilt binaries",
+    '  repos = c(CRAN = Sys.getenv("RSPM", "https://cloud.r-project.org"))',
     ")",
     "",
   ];
@@ -1189,6 +1235,7 @@ function genCitation(c) {
   if (parts.length > 0) L.push(`    family-names: "${family}"`);
   if (c.email) L.push(`    email: "${c.email}"`);
   if (c.orcid) L.push(`    orcid: "https://orcid.org/${c.orcid}"`);
+  if (c.ghRepo) L.push(`repository-code: "https://github.com/${c.ghRepo}"`);
   L.push(`date-released: "${c.date}"`);
   if (c.license !== "none") L.push(`license: ${c.license}`);
   if (c.desc) L.push(`abstract: "${c.desc.replace(/"/g, "'")}"`);
@@ -1225,14 +1272,34 @@ function genDataReadme(c) {
   ].join("\n");
 }
 
+/* every package the workflow needs, for runs before a lockfile exists */
+function ciPackages(c) {
+  const p = [...c.pkgs.map((x) => x.label), ...(c.customPkgs || []).map((x) => x.name), "here", "ggplot2"];
+  if (c.targets) p.push("targets");
+  if (c.targets && c.quarto) p.push("tarchetypes", "quarto");
+  if (c.quarto) p.push("rmarkdown");
+  if (c.testthat) p.push("testthat");
+  if (c.lintr) p.push("lintr");
+  p.push("sessioninfo");
+  return [...new Set(p)].map((n) => (n.includes("/") ? n : `any::${n}`));
+}
+
 function genCI(c) {
   const cid = projDirs(c), cin = scriptNames(c);
+  const lock = c.uvr ? "uvr.lock" : c.renv ? "renv.lock" : "";
+  const branches = [...new Set(["main", "master", c.branch].filter(Boolean))];
   const steps = [
     "name: pipeline", "",
     "on:",
     "  push:",
-    "    branches: [main, master]",
-    "  pull_request:", "",
+    `    branches: [${branches.join(", ")}]`,
+    "  pull_request:",
+    "  workflow_dispatch:", "",
+    "permissions:",
+    "  contents: read", "",
+    "concurrency:",
+    "  group: ${{ github.workflow }}-${{ github.ref }}",
+    "  cancel-in-progress: true", "",
     "jobs:",
     "  run:",
     "    runs-on: ubuntu-latest",
@@ -1245,14 +1312,25 @@ function genCI(c) {
   if (c.uvr) {
     steps.push(
       "      - name: Install uvr",
+      "        if: hashFiles('uvr.lock') != ''",
       "        run: curl -fsSL https://raw.githubusercontent.com/nbafrank/uvr/main/install.sh | sh",
       "      - name: Sync packages",
+      "        if: hashFiles('uvr.lock') != ''",
       "        run: uvr sync --frozen"
     );
-  } else steps.push(
-    c.renv
-      ? "      - uses: r-lib/actions/setup-renv@v2"
-      : "      - uses: r-lib/actions/setup-r-dependencies@v2"
+  } else if (c.renv) {
+    steps.push(
+      "      - uses: r-lib/actions/setup-renv@v2",
+      "        if: hashFiles('renv.lock') != ''"
+    );
+  }
+  steps.push(
+    `      - name: Install packages${lock ? ` (until ${lock} is committed)` : ""}`,
+    ...(lock ? [`        if: hashFiles('${lock}') == ''`] : []),
+    "        uses: r-lib/actions/setup-r-dependencies@v2",
+    "        with:",
+    "          packages: |",
+    ...ciPackages(c).map((p) => `            ${p}`)
   );
   if (c.quarto) steps.push("      - uses: quarto-dev/quarto-actions/setup@v2");
   if (c.air) {
@@ -1506,259 +1584,315 @@ function buildFiles(c) {
 }
 
 /* ── zip + download ──────────────────────────────────────────────────── */
+async function saveZip(c) {
+  const zip = new JSZip();
+  const root = zip.folder(c.slug);
+  Object.entries(buildFiles(c)).forEach(([path, content]) => root.file(path, content));
+  const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+  saveAs(blob, `${c.slug}.zip`);
+}
+
 async function downloadZip() {
   const c = readConfig();
-  const err = validate(c);
-  if (err) { showError(err); return; }
-  showError("");
-
+  if (!checkForm(c)) return;
   const btn = $("#downloadBtn");
-  const original = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = "Building…";
-
   try {
-    const zip = new JSZip();
-    const root = zip.folder(c.slug);
-    const files = buildFiles(c);
-    Object.entries(files).forEach(([path, content]) => root.file(path, content));
-    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-    saveAs(blob, `${c.slug}.zip`);
+    await saveZip(c);
   } catch (e) {
     showError("Could not build the zip: " + e.message);
   } finally {
     btn.disabled = false;
-    btn.innerHTML = original;
   }
-}
-
-function validate(c) {
-  if (!c.name)   return "Please enter a project name.";
-  if (!c.author) return "Please enter an author name.";
-  if (c.pkgs.length === 0) return "Select at least one package.";
-  return "";
 }
 
 function showError(msg) { $("#formError").textContent = msg; }
 
+/* marks the first missing field, opens its section and focuses it */
+function checkForm(c) {
+  const problems = [
+    [!c.name, "#projName", "Enter a project name."],
+    [!c.author, "#author", "Enter an author name."],
+    [c.pkgs.length === 0, "#pkgGrid input", "Select at least one package."],
+  ].filter(([bad]) => bad);
+  ["#projName", "#author"].forEach((id) => $(id).removeAttribute("aria-invalid"));
+  showError("");
+  if (!problems.length) return true;
+  const [, sel, msg] = problems[0];
+  const el = $(sel);
+  el.closest("details").open = true;
+  if (el.type === "text") el.setAttribute("aria-invalid", "true");
+  el.focus();
+  showError(msg);
+  return false;
+}
+
+/* ── syntax colouring ────────────────────────────────────────────────── */
+const STR = `"(?:[^"\\\\\\n]|\\\\.)*"|'(?:[^'\\\\\\n]|\\\\.)*'`;
+const GRAMMARS = {
+  r: new RegExp(`(?<com>#.*)|(?<str>${STR})|(?<key>\\b(?:function|if|else|for|in|while|repeat|return|library|TRUE|FALSE|NULL|NA)\\b|<-|\\|>)|(?<fn>[\\w.]+(?=\\())|(?<num>\\b\\d+(?:\\.\\d+)?\\b)`, "g"),
+  md: /(?<head>^#{1,6} .*)|(?<com>^>.*|^```.*)|(?<str>`[^`\n]+`)|(?<fn>\]\([^)\n]+\))|(?<key>\*\*[^*\n]+\*\*)/gm,
+  yaml: new RegExp(`(?<com>(?:^|(?<=\\s))#.*)|(?<fn>^[ \\t-]*[\\w.-]+(?=:(?:\\s|$)))|(?<str>${STR})|(?<key>\\b(?:true|false|null)\\b)`, "gm"),
+  json: new RegExp(`(?<fn>"[^"\\n]*"(?=:))|(?<str>${STR})|(?<num>\\b\\d+\\b)|(?<key>\\b(?:true|false|null)\\b)`, "g"),
+  make: /(?<com>^#.*)|(?<head>^[.\w]+(?=:))|(?<str>"[^"\n]*")/gm,
+  sh: new RegExp(`(?<com>(?:^|(?<=\\s))#.*)|(?<str>${STR})|(?<key>^[A-Z]+\\b)`, "gm"),
+};
+
+function grammarFor(path) {
+  const base = path.split("/").pop();
+  if (/\.R$|^\.Rprofile$|^\.lintr$/.test(base)) return GRAMMARS.r;
+  if (/\.q?md$/.test(base)) return GRAMMARS.md;
+  if (/\.(ya?ml|cff|Rproj)$/.test(base)) return GRAMMARS.yaml;
+  if (/\.json$/.test(base)) return GRAMMARS.json;
+  if (base === "Makefile") return GRAMMARS.make;
+  if (/^(Dockerfile|\.gitignore|\.Renviron|\.editorconfig)$|\.toml$/.test(base)) return GRAMMARS.sh;
+  return null;
+}
+
+/* every token stays on one line, so splitting the result on \n is safe */
+function highlight(text, path) {
+  const re = grammarFor(path);
+  let html = "", at = 0;
+  if (re) {
+    for (const m of text.matchAll(re)) {
+      if (!m[0]) continue;
+      const kind = Object.keys(m.groups).find((k) => m.groups[k] !== undefined);
+      html += escHtml(text.slice(at, m.index)) + `<span class="t-${kind}">${escHtml(m[0])}</span>`;
+      at = m.index + m[0].length;
+    }
+  }
+  html += escHtml(text.slice(at));
+  return html.replace(/\n$/, "").split("\n").map((l) => `<span class="ln">${l}\n</span>`).join("");
+}
+
 /* ── live preview ────────────────────────────────────────────────────── */
-function refreshPreview() {
+const view = { files: {}, selected: "R/config.R", closed: new Set() };
+
+/* the same file keeps its selection when the numbering or project name changes */
+const unnumbered = (p) => p.replace(/(^|\/)(?:\d{1,2}|[a-eA-E])_/g, "$1").replace(/^[^/]+\.Rproj$/, ".Rproj");
+const isKeep = (p) => p.endsWith(".gitkeep");
+
+function renderTree(added) {
+  const root = { dirs: {}, files: [] };
+  Object.keys(view.files).forEach((path) => {
+    const parts = path.split("/"), file = parts.pop();
+    let node = root;
+    parts.forEach((d) => (node = node.dirs[d] ??= { dirs: {}, files: [] }));
+    if (file !== ".gitkeep") node.files.push(file);
+  });
+  const draw = (node, prefix) => {
+    const dirs = Object.keys(node.dirs).sort().map((d) => {
+      const path = `${prefix}${d}`;
+      const open = view.closed.has(path) ? "" : " open";
+      return `<details data-dir="${escHtml(path)}"${open}><summary>${escHtml(d)}</summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
+    });
+    const files = node.files.sort().map((f) => {
+      const path = prefix + f;
+      return `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
+        `${added.includes(path) ? ' class="is-new"' : ""}>${escHtml(f)}</button>`;
+    });
+    return dirs.concat(files).join("") || '<span class="none">empty</span>';
+  };
+  const tree = $("#fileTree"), top = tree.scrollTop;
+  tree.innerHTML = draw(root, "");
+  tree.scrollTop = top;
+}
+
+function renderFile() {
+  $("#filePath").textContent = view.selected;
+  $("#fileView").innerHTML = highlight(view.files[view.selected] ?? "", view.selected);
+}
+
+/* `reveal`: open the first file that this change added */
+function refreshPreview({ reveal = false } = {}) {
   const c = readConfig();
+  const before = view.files;
+  view.files = buildFiles(c);
+  const known = new Set(Object.keys(before).map(unnumbered));
+  const added = known.size
+    ? Object.keys(view.files).filter((p) => !isKeep(p) && !known.has(unnumbered(p)))
+    : [];
+
+  const old = view.selected;
+  if (reveal && added.length) view.selected = added[0];
+  else if (!(old in view.files)) {
+    view.selected = Object.keys(view.files).find((p) => unnumbered(p) === unnumbered(old)) || "R/config.R";
+  }
+  renderTree(added);
+  renderFile();
+  if (reveal && added.length) {
+    const tree = $("#fileTree"), row = $(".is-new", tree);
+    if (row) tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top - tree.clientHeight / 2;
+  }
+  if (view.selected !== old) $("#fileView").scrollTop = 0;
+
   $("#slugEcho").textContent = c.slug;
-  $("#dlName").textContent = c.slug;
-  $$(".nx-slug").forEach((el) => (el.textContent = c.slug));
-
-  $("#treeView").textContent   = buildTree(c, c.slug).join("\n");
-  $("#configView").textContent = genConfig(c);
-  $("#readmeView").textContent = genReadme(c);
-  $("#scriptView").textContent = genCleanScript(c);
-
-  const pipelineParts = [];
-  if (c.targets) pipelineParts.push("# _targets.R\n" + genTargetsFile(c), "# R/functions.R\n" + genTargetsFunctions(c));
-  if (useMake(c)) pipelineParts.push("# Makefile\n" + genMakefile(c));
-  if (useRunR(c)) pipelineParts.push("# run.R\n" + genRunR(c));
-  $("#pipelineView").textContent = pipelineParts.length
-    ? pipelineParts.join("\n\n" + "─".repeat(60) + "\n\n")
-    : "No pipeline runner enabled — turn on targets, Makefile, or run.R.";
-
-  const containerParts = [];
-  if (c.docker) containerParts.push("# Dockerfile\n" + genDockerfile(c));
-  if (c.devcontainer) containerParts.push("# .devcontainer/devcontainer.json\n" + genDevcontainer(c));
-  if (c.github) containerParts.push("# .github/workflows/ci.yml\n" + genCI(c));
-  $("#containerView").textContent = containerParts.length
-    ? containerParts.join("\n\n" + "─".repeat(60) + "\n\n")
-    : "No container or CI options enabled — turn on Docker, Dev Container, or Git + CI.";
-
-  saveState(getFormState());
-
-  // file count summary
-  const n = Object.keys(buildFiles(c)).filter((p) => !p.endsWith(".gitkeep")).length;
+  const n = Object.keys(view.files).filter((p) => !isKeep(p)).length;
   $("#fileCount").textContent = `${n} files`;
 
-  // show/hide CRS fieldset + renv step + quarto format picker
-  $("#crsFs").style.display = c.spatial ? "" : "none";
-  $("#renvStep").style.display = c.renv ? "" : "none";
-  const qf = $("#quartoFmtField");
-  if (qf) qf.style.display = c.quarto ? "" : "none";
+  // parts of the form that depend on other choices
+  $("#crsFs").hidden = !c.spatial;
+  $("#quartoFmtField").hidden = !c.quarto;
+  Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
+    $(`#${t.id}`).closest(".opt").hidden = !$(`#${t.needs}`).checked;
+  });
 
-  // update dynamic labels that reference generated names
-  const pn = scriptNames(c), pd = projDirs(c);
-  const scriptTab = document.getElementById("scriptTab");
-  if (scriptTab) scriptTab.innerHTML = `${FLASK_SVG} <span class="tab-label">${pn.cl}</span>`;
-  const startStep = document.getElementById("startStep");
-  if (startStep) startStep.innerHTML = `Start with <code>${pd.scripts}/${pn.dl}</code> and work through the files in order.`;
+  renderSummaries(c);
+  renderSteps(c);
+  drawRidges(Number(c.seed) || 0);
+  saveState(getFormState());
+}
 
-  // reflect chip on/off state
-  $$("#pkgGrid .pkg").forEach((el) => {
-    el.classList.toggle("is-on", el.querySelector("input").checked);
+function renderSummaries(c) {
+  const on = (group) => TOGGLES[group]
+    .filter((t) => $(`#${t.id}`).checked && !t.needs && !(t.id === "useRenv" && c.uvr))
+    .map((t) => t.label);
+  const extra = c.customVars.length + c.customFolders.length;
+  const text = {
+    project: c.name ? c.slug : "Needs a name",
+    packages: `${c.pkgs.length + c.customPkgs.length} selected`,
+    pipeline: [useMake(c) && "Makefile", useRunR(c) && "run.R", c.targets && "targets", c.quarto && "Quarto"].filter(Boolean).join(", "),
+    env: [`R ${c.rver}`, ...on("env")].join(", "),
+    github: on("github").join(", ") || "Off",
+    quality: on("quality").join(", ") || "Off",
+    sharing: [c.license === "none" ? "No license" : c.license, ...on("sharing")].join(", "),
+    custom: extra ? `${extra} added` : "None",
+  };
+  Object.entries(text).forEach(([k, v]) => ($(`#sum-${k}`).textContent = v));
+}
+
+function renderSteps(c) {
+  const s = scriptNames(c), d = projDirs(c);
+  const steps = [
+    ["Download", s.dl, `Raw data goes to ${d.data}/raw_data and is never edited by hand.`],
+    ["Clean", s.cl, `Tidy data goes to ${d.data}/clean_data.`],
+    ["Model", s.mod, `Results go to ${d.outputs}/tables.`],
+    ["Visualize", s.viz, `Figures go to ${d.outputs}/figures.`],
+  ];
+  if (c.quarto) steps.push(["Report", s.rpt, "A Quarto document collects the results."]);
+  $("#steps").innerHTML = steps
+    .map(([t, f, p]) => `<li><b>${t}</b><code>${escHtml(f)}</code><p>${escHtml(p)}</p></li>`).join("");
+}
+
+/* header art: a ridgeline plot drawn from the project's random seed */
+let ridgeSeed = null;
+function drawRidges(seed) {
+  if (seed === ridgeSeed) return;
+  ridgeSeed = seed;
+  let a = seed | 0;
+  const rnd = () => { // mulberry32
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const fills = ["#2f74c4", "#3f86d4", "#579ae0", "#72aeea", "#8fc1f1", "#ffd23f", "#aed3f6", "#cbe3fa", "#e4f1fd"];
+  $("#ridges").innerHTML = fills.map((fill, i) => {
+    const base = 150 + i * 24;
+    const bumps = [0, 1, 2].map(() => [120 + rnd() * 400, 22 + rnd() * 48, 18 + rnd() * 52]);
+    let d = `M0 ${base + 40}`;
+    for (let x = 0; x <= 640; x += 8) {
+      const y = bumps.reduce((sum, [m, sd, h]) => sum + h * Math.exp(-((x - m) ** 2) / (2 * sd * sd)), 0);
+      d += `L${x} ${(base - y).toFixed(1)}`;
+    }
+    return `<path fill="${fill}" d="${d}L640 ${base + 40}Z"/>`;
+  }).join("");
+}
+
+/* ── form rendering ──────────────────────────────────────────────────── */
+function renderToggles() {
+  $$("[data-toggles]").forEach((box) => {
+    box.innerHTML = TOGGLES[box.dataset.toggles].map((t) =>
+      `<label class="opt${t.needs ? " child" : ""}"><span><b>${t.label}</b><small>${t.hint}</small></span>` +
+      `<input id="${t.id}" type="checkbox"${t.on ? " checked" : ""} /></label>`).join("");
   });
 }
 
-/* ── build the package chips ─────────────────────────────────────────── */
 function renderPackages() {
-  const grid = $("#pkgGrid");
-  grid.innerHTML = "";
-  PACKAGES.forEach((p) => {
-    const label = document.createElement("label");
-    label.className = "pkg";
-    const checked = p.core || p.spatial ? "checked" : "";
-    label.innerHTML =
-      `<input type="checkbox" value="${p.id}" ${checked} /><code>${p.label}</code>`;
-    grid.appendChild(label);
-  });
+  $("#pkgGrid").innerHTML = PACKAGES.map((p) =>
+    `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core || p.spatial ? " checked" : ""} /><code>${p.label}</code></label>`).join("");
 }
 
-function syncSpatialPackages() {
+function syncSpatialPackages({ keep = false } = {}) {
   const on = $("#spatial").checked;
   PACKAGES.filter((p) => p.spatial).forEach((p) => {
     const input = $(`#pkgGrid input[value="${p.id}"]`);
-    if (input) { input.checked = on; input.closest(".pkg").style.display = on ? "" : "none"; }
+    if (!keep || !on) input.checked = on;
+    input.closest(".pkg").hidden = !on;
   });
 }
 
-/* ── presets ─────────────────────────────────────────────────────────── */
+const markPreset = (name) =>
+  $$(".preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
+
 function applyPreset(name) {
   const p = PRESETS[name];
   if (!p) return;
   $("#spatial").checked = p.spatial;
   $("#runner").value = p.runner;
-  if (p.numbering) { const el = document.getElementById("numbering"); if (el) el.value = p.numbering; }
-  Object.entries(p.flags).forEach(([id, val]) => {
-    const el = document.getElementById(id);
-    if (el) el.checked = val;
-  });
-  syncSpatialPackages();
-  // set package chips from preset (spatial pkgs handled above)
-  $$("#pkgGrid input").forEach((input) => {
-    const pkg = PACKAGES.find((x) => x.id === input.value);
-    if (pkg && pkg.spatial) return; // managed by spatial toggle
-    input.checked = p.pkgs.includes(input.value);
-  });
-  $$(".preset").forEach((b) => b.classList.toggle("is-active", b.dataset.preset === name));
+  $("#numbering").value = p.numbering;
+  Object.entries(p.flags).forEach(([id, val]) => { $(`#${id}`).checked = val; });
+  $$("#pkgGrid input").forEach((input) => { input.checked = p.pkgs.includes(input.value); });
+  syncSpatialPackages({ keep: true });
+  markPreset(name);
   refreshPreview();
 }
 
-/* ── tabs ────────────────────────────────────────────────────────────── */
-function initTabs() {
-  $$(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      $$(".tab").forEach((t) => t.classList.remove("is-active"));
-      $$(".tabpane").forEach((p) => p.classList.remove("is-active"));
-      tab.classList.add("is-active");
-      $(`.tabpane[data-pane="${tab.dataset.tab}"]`).classList.add("is-active");
-    });
-  });
+/* ── small UI pieces ─────────────────────────────────────────────────── */
+function flash(btn, text) {
+  if (btn.dataset.busy) return;
+  const old = btn.innerHTML;
+  btn.dataset.busy = "1";
+  btn.innerHTML = `${CHECK_SVG}${text}`;
+  setTimeout(() => { btn.innerHTML = old; delete btn.dataset.busy; }, 1400);
 }
 
-/* ── copy current pane ───────────────────────────────────────────────── */
-function initCopy() {
-  const btn = $("#copyBtn");
-  btn.addEventListener("click", async () => {
-    const pane = $(".tabpane.is-active .codeblock");
-    if (!pane) return;
-    try {
-      await navigator.clipboard.writeText(pane.textContent);
-      const old = btn.innerHTML;
-      btn.innerHTML = `${CHECK_SVG} Copied`;
-      setTimeout(() => (btn.innerHTML = old), 1400);
-    } catch {
-      showError("Clipboard blocked by the browser — select and copy manually.");
-    }
-  });
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    flash(btn, "Copied");
+  } catch {
+    showError("The browser blocked the clipboard. Select the text and copy it by hand.");
+  }
 }
 
-/* ── theme ───────────────────────────────────────────────────────────── */
 function initTheme() {
-  const root = document.documentElement;
-  const saved = localStorage.getItem("rps-theme");
-  if (saved) root.dataset.theme = saved;
-  const btn = $("#themeToggle");
-  // the sun/moon icons themselves are swapped purely in CSS off [data-theme];
-  // here we only keep the accessibility state in sync
-  const sync = () => {
-    const light = root.dataset.theme === "light";
-    btn.setAttribute("aria-pressed", String(light));
-    btn.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
-  };
+  const root = document.documentElement, btn = $("#themeToggle");
+  const sync = () => btn.setAttribute("aria-label", `Switch to ${root.dataset.theme === "light" ? "dark" : "light"} theme`);
   sync();
   btn.addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
-    localStorage.setItem("rps-theme", root.dataset.theme);
+    try { localStorage.setItem("rps-theme", root.dataset.theme); } catch { /* storage unavailable */ }
     sync();
   });
 }
 
-/* ── mobile nav ──────────────────────────────────────────────────────── */
-// Dead-simple drawer: one source of truth — the `nav-open` class on <body>.
-// CSS handles all of the showing/hiding/animation off that class; JS only
-// flips it. No overlay element, no visibility timers, no transitionend hacks.
-function initNav() {
-  const toggle = $("#navToggle");
-  const nav    = $("#topnav");
-  if (!toggle || !nav) return;
-
-  const body = document.body;
-  const setOpen = (open) => {
-    body.classList.toggle("nav-open", open);
-    toggle.classList.toggle("is-open", open);
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  };
-
-  // toggle button opens / closes
-  toggle.addEventListener("click", () => setOpen(!body.classList.contains("nav-open")));
-
-  // tapping a link navigates (native anchor) and closes the drawer
-  nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
-
-  // tap anywhere outside the drawer (the dimmed page) closes it. runs after the
-  // toggle/link handlers above, which short-circuit via the contains() checks.
-  document.addEventListener("click", (e) => {
-    if (!body.classList.contains("nav-open")) return;
-    if (nav.contains(e.target) || toggle.contains(e.target)) return;
-    setOpen(false);
+function initPreview() {
+  const tree = $("#fileTree");
+  tree.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-path]");
+    if (!btn) return;
+    view.selected = btn.dataset.path;
+    $$("button[aria-current]", tree).forEach((b) => b.removeAttribute("aria-current"));
+    btn.setAttribute("aria-current", "true");
+    renderFile();
+    $("#fileView").scrollTop = 0;
   });
-
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
-
-  // grow back to desktop → make sure we're not stuck in the open state
-  const mq = window.matchMedia("(min-width: 761px)");
-  const onMq = (e) => { if (e.matches) setOpen(false); };
-  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
-
-  // scrollspy: highlight the nav link for whichever section is in view
-  const links = $$('#topnav a[href^="#"]');
-  const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
-  if (byId.size && "IntersectionObserver" in window) {
-    const spy = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (!en.isIntersecting) return;
-        links.forEach((l) => l.classList.remove("is-active"));
-        byId.get(en.target.id)?.classList.add("is-active");
-      });
-    }, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
-    byId.forEach((_, id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
-  }
+  // toggle events don't bubble, so listen in the capture phase
+  tree.addEventListener("toggle", (e) => {
+    const dir = e.target.dataset.dir;
+    if (dir) view.closed[e.target.open ? "delete" : "add"](dir);
+  }, true);
+  $("#copyBtn").addEventListener("click", (e) => copyText(view.files[view.selected], e.currentTarget));
 }
 
-/* ── config persistence UI ──────────────────────────────────────────── */
 function initPersistence() {
-  $("#shareLinkBtn").addEventListener("click", async () => {
-    const url = `${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      const btn = $("#shareLinkBtn"), old = btn.innerHTML;
-      btn.innerHTML = `${CHECK_SVG} Link copied`;
-      setTimeout(() => (btn.innerHTML = old), 1400);
-    } catch {
-      showError("Clipboard blocked by the browser — copy this URL manually: " + url);
-    }
-  });
+  $("#shareLinkBtn").addEventListener("click", (e) =>
+    copyText(`${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`, e.currentTarget));
 
   $("#exportCfgBtn").addEventListener("click", () => {
-    const c = readConfig();
     const blob = new Blob([JSON.stringify(getFormState(), null, 2)], { type: "application/json" });
-    saveAs(blob, `${c.slug || "r-project"}.config.json`);
+    saveAs(blob, `${readConfig().slug}.config.json`);
   });
 
   $("#importCfgBtn").addEventListener("click", () => $("#importCfgFile").click());
@@ -1766,12 +1900,12 @@ function initPersistence() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      const state = JSON.parse(await file.text());
-      applyFormState(state);
-      $$(".preset").forEach((b) => b.classList.remove("is-active"));
+      applyFormState(JSON.parse(await file.text()));
+      markPreset(null);
+      showError("");
       refreshPreview();
     } catch {
-      showError("Could not read that file — is it a config exported from this page?");
+      showError("Could not read that file. Use a JSON file exported from this page.");
     }
     e.target.value = "";
   });
@@ -1779,37 +1913,46 @@ function initPersistence() {
 
 /* ── boot ────────────────────────────────────────────────────────────── */
 document.addEventListener("DOMContentLoaded", () => {
+  renderToggles();
   renderPackages();
-  initTabs();
-  initCopy();
   initTheme();
-  initNav();
+  initPreview();
   initPersistence();
 
-  // restore a previous setup: URL share link takes priority, then autosave
+  // restore a previous setup: a share link wins over the autosave
   const hashMatch = location.hash.match(/cfg=([^&]+)/);
   const restored = (hashMatch && decodeStateFromUrl(hashMatch[1])) || loadSavedState();
   if (restored) applyFormState(restored);
+  if (hashMatch) history.replaceState(null, "", location.pathname); // later edits live in the autosave
 
-  $("#spatial").addEventListener("change", () => { syncSpatialPackages(); refreshPreview(); });
-  $("#cfgForm").addEventListener("input", refreshPreview);
-  $("#cfgForm").addEventListener("submit", (e) => { e.preventDefault(); void downloadZip(); });
+  const form = $("#cfgForm");
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.id === "importCfgFile") return;
+    if (el.value) el.removeAttribute("aria-invalid");
+    if (el.id === "spatial") syncSpatialPackages();
+    if (el.id === "useRenv" && el.checked) $("#useUvr").checked = false;
+    if (el.id === "useUvr" && el.checked) $("#useRenv").checked = false;
+    const isOption = !!el.closest(".opt, .pkg") || ["runner", "numbering"].includes(el.id);
+    if (isOption) markPreset(null);
+    showError("");
+    refreshPreview({ reveal: isOption });
+  });
   $("#downloadBtn").addEventListener("click", downloadZip);
   $("#resetBtn").addEventListener("click", () => {
-    $("#cfgForm").reset();
-    renderPackages();
+    if (!confirm("Clear this setup and start over?")) return;
+    form.reset();
     syncSpatialPackages();
-    $$(".preset").forEach((b) => b.classList.remove("is-active"));
-    document.getElementById("customVarList").innerHTML = "";
-    document.getElementById("customFolderList").innerHTML = "";
-    document.getElementById("customPkgList").innerHTML = "";
-    try { localStorage.removeItem(STATE_KEY); } catch { /* storage unavailable */ }
+    markPreset(null);
+    ["#customVarList", "#customFolderList", "#customPkgList"].forEach((id) => { $(id).innerHTML = ""; });
+    showError("");
     refreshPreview();
   });
   $$(".preset").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
-  document.getElementById("addVarBtn").addEventListener("click", () => { addVarRow(); refreshPreview(); });
-  document.getElementById("addFolderBtn").addEventListener("click", () => { addFolderRow(); refreshPreview(); });
-  document.getElementById("addPkgBtn").addEventListener("click", () => { addPkgRow(); refreshPreview(); });
+  [["#addVarBtn", addVarRow, "#customVarList"], ["#addFolderBtn", addFolderRow, "#customFolderList"],
+   ["#addPkgBtn", addPkgRow, "#customPkgList"]].forEach(([btn, add, list]) =>
+    $(btn).addEventListener("click", () => { add(); $(`${list} .custom-row:last-child input`).focus(); }));
 
   refreshPreview();
 });
