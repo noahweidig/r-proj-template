@@ -49,6 +49,7 @@
       <button type="button" class="preset" data-preset="tabular" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-6M12 20V4M18 20V10"/></svg><b>Tabular</b><span>tidyverse and targets, with tests and linting</span></button>
       <button type="button" class="preset" data-preset="minimal" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><b>Minimal</b><span>2 packages, 4 scripts and run.R</span></button>
       <button type="button" class="preset" data-preset="full" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><b>Everything</b><span>Adds Docker, Codespaces, citation and community files</span></button>
+      <button type="button" class="preset" data-preset="mine" aria-pressed="false" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><b>Yours</b><span>The setup you saved in this browser</span></button>
     </div>
   </section>
 
@@ -59,12 +60,14 @@
         <div class="tools">
           <button type="button" id="undoBtn" class="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
           <button type="button" id="redoBtn" class="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-          <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
+          <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup" aria-label="Copy link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="lbl">Copy link</span></button>
           <details id="moreMenu" class="menu">
             <summary class="btn btn-sm">More</summary>
             <div>
               <button type="button" id="exportCfgBtn">Export as JSON</button>
               <button type="button" id="importCfgBtn">Import from JSON</button>
+              <button type="button" id="minePresetBtn" title="Everything except the project name, description and edited files">Save as my starting point</button>
+              <button type="button" id="dropPresetBtn" hidden>Remove my starting point</button>
               <button type="button" id="expandBtn">Open all sections</button>
               <button type="button" id="collapseBtn">Close all sections</button>
               <button type="button" id="resetBtn">Reset everything</button>
@@ -73,7 +76,10 @@
           <button type="button" id="saveBtn" class="btn btn-sm btn-primary" title="Save this setup to your account">Save</button>
           <input type="file" id="importCfgFile" accept="application/json" aria-label="Setup file" hidden />
         </div>
-        <input id="findSetting" type="search" placeholder="Find a setting or package" aria-label="Find a setting or package" />
+        <div class="find-row">
+          <input id="findSetting" type="search" placeholder="Find a setting or package" aria-label="Find a setting or package" />
+          <button type="button" id="changedBtn" class="btn btn-sm" aria-pressed="false" title="Show only the settings that differ from the defaults">Changed</button>
+        </div>
         <p id="saveStatus" class="msg" aria-live="polite"></p>
       </div>
       <p id="findNone" class="empty" role="status" hidden>No setting matches that. Other CRAN packages can be added under Packages.</p>
@@ -110,6 +116,7 @@
             <button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button>
           </div>
           <div data-toggles="load"></div>
+          <div class="row" id="workerField"><label class="field"><span>Parallel workers</span><input id="workers" type="number" value="" min="1" max="128" step="1" /><small>Sets <code>future::plan()</code>. Leave empty to set it yourself</small></label></div>
           </div>
         </details>
         <details class="sec" data-sec="pipeline" open>
@@ -123,6 +130,7 @@
           <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field"><span>Numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select><small>For scripts and folders</small></label></div>
           <div class="row"><label class="field"><span>Starter code</span><select id="starter"><option value="template">Commented-out templates</option><option value="example">Working example</option><option value="blank">Headings only</option></select><small>The example runs on data that ships with R or sf</small></label><label class="field"><span>Script headers</span><select id="scriptHeader"><option value="full">Full block</option><option value="short">One line</option><option value="none">None</option></select></label></div>
           <div data-toggles="pipeline"></div>
+          <div class="row" id="targetsFields"><label class="field"><span>When a target fails</span><select id="tarError"><option value="stop">Stop</option><option value="continue">Run the other targets</option><option value="null">Use NULL and go on</option></select></label><label class="field"><span>Targets run at once</span><input id="tarWorkers" type="number" value="1" min="1" max="64" step="1" /><small>More than 1 uses crew</small></label></div>
           <div class="row"><label class="field"><span>Random seed</span>
             <input id="seed" type="number" value="42" /></label></div>
           </div>
@@ -142,9 +150,10 @@
           <div data-toggles="report"></div>
           <div id="reportFields" class="group">
             <div class="row"><label class="field"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label><label class="field"><span>Report file name</span><input id="reportName" type="text" value="report_data" autocapitalize="none" spellcheck="false" /></label></div>
-            <div class="row" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label></div>
+            <div class="row" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label><span id="tocField"><label class="field"><span>Contents depth</span><input id="qTocDepth" type="number" value="3" min="1" max="6" step="1" /><small>Heading levels to list</small></label></span></div>
           </div>
           <div class="row"><label class="field"><span>ggplot2 theme</span><select id="plotTheme"><option value="minimal">Minimal</option><option value="bw">Black and white</option><option value="classic">Classic</option><option value="light">Light</option><option value="void">Void</option></select></label><label class="field"><span>Plot text size</span><input id="plotBase" type="number" value="13" min="6" max="40" step="1" /></label></div>
+          <div class="row"><label class="field"><span>Colors</span><select id="figPalette"><option value="default">ggplot2 default</option><option value="viridis">Viridis</option><option value="okabe">Okabe-Ito, for groups</option></select><small>The last 2 suit color-blind readers</small></label><label class="field"><span>Legend</span><select id="figLegend"><option value="right">Right</option><option value="bottom">Bottom</option><option value="top">Top</option><option value="none">Hidden</option></select></label></div>
           <div class="row"><label class="field"><span>Figure format</span><select id="figFormat"><option value="png">PNG</option><option value="pdf">PDF</option><option value="tiff">TIFF</option><option value="jpeg">JPEG</option></select></label><label class="field"><span>Resolution (dpi)</span><input id="figDpi" type="number" value="300" min="72" max="1200" step="1" /></label></div>
           <div class="row"><label class="field"><span>Figure width (in)</span><input id="figWidth" type="number" value="10" min="1" max="50" step="0.1" /></label><label class="field"><span>Figure height (in)</span><input id="figHeight" type="number" value="7" min="1" max="50" step="0.1" /></label></div>
           </div>
@@ -154,7 +163,10 @@
           <div class="sec-body">
           <div data-toggles="env"></div>
           <div class="row"><label class="field"><span>Minimum R version</span>
-            <input id="rversion" type="text" value="4.3" /></label></div>
+            <input id="rversion" type="text" value="4.3" /></label><label class="field"><span>Package source</span><select id="cranRepo"><option value="cloud">CRAN</option><option value="latest">Posit Package Manager</option><option value="snapshot">CRAN on a fixed date</option></select><small id="cranNote">Written to .Rprofile and the Dockerfile</small></label></div>
+          <div class="row" id="cranDateField"><label class="field"><span>Snapshot date</span><input id="cranDate" type="date" min="2017-10-10" /><small>Installs the versions that were current that day</small></label></div>
+          <label class="field" id="envVarsField"><span>Environment variables</span>
+            <textarea id="envVars" rows="2" placeholder="DATA_API_KEY" autocapitalize="none" spellcheck="false"></textarea><small>Names only, one per line. Keep the values in .Renviron.local, which stays out of Git.</small></label>
           <div class="row" id="dockerFields"><label class="field"><span>Docker base image</span><select id="dockerBase"><option value="r-ver">rocker/r-ver, R only</option><option value="tidyverse">rocker/tidyverse</option><option value="verse">rocker/verse, adds TeX</option><option value="geospatial">rocker/geospatial</option></select></label></div>
           </div>
         </details>
@@ -164,7 +176,12 @@
           <label class="field"><span>Username or organization</span>
             <input id="ghOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" /><small>Adds CI and Codespaces badges to the README.</small></label>
           <div data-toggles="github"></div>
-          <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label></div>
+          <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label><label class="field"><span>Time limit (minutes)</span><input id="ciTimeout" type="number" value="360" min="5" max="360" step="1" /></label><span id="ciFreqField"><label class="field"><span>Schedule</span><select id="ciFreq"><option value="weekly">Weekly, on Mondays</option><option value="daily">Daily</option><option value="monthly">Monthly</option></select></label></span></div>
+          <label class="field" id="lfsField"><span>Files for Git LFS</span>
+            <textarea id="lfsPatterns" rows="4" autocapitalize="none" spellcheck="false">*.tif
+*.gpkg
+*.parquet
+*.rds</textarea></label>
           <label class="field" id="ignoreField"><span>Extra .gitignore lines</span>
             <textarea id="ignoreExtra" rows="3" placeholder="*.tif&#10;/scratch/" autocapitalize="none" spellcheck="false"></textarea></label>
           </div>
@@ -177,6 +194,14 @@
             <div class="row"><label class="field"><span>Line length</span><input id="lineWidth" type="number" value="100" min="40" max="200" step="1" /></label><label class="field"><span>Indent (spaces)</span><input id="indentWidth" type="number" value="2" min="1" max="8" step="1" /></label></div>
             <div class="row" id="nameStyleField"><label class="field"><span>Object names</span><select id="nameStyle"><option value="snake_case">snake_case</option><option value="camelCase">camelCase</option><option value="dotted.case">dotted.case</option></select><small>Checked by lintr</small></label></div>
           </div>
+          </div>
+        </details>
+        <details class="sec" data-sec="readme">
+          <summary><h3>README</h3><span class="sec-sum" id="sum-readme"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="readme"></div>
+          <label class="field"><span>Extra text</span>
+            <textarea id="readmeExtra" rows="4" placeholder="## Funding&#10;&#10;Supported by..."></textarea><small>Markdown, placed before the license</small></label>
           </div>
         </details>
         <details class="sec" data-sec="sharing">
@@ -208,7 +233,7 @@
       <div class="files">
         <div class="tree-pane">
           <div class="tree-head">
-            <input id="fileFilter" type="search" placeholder="Filter files" aria-label="Filter files" />
+            <input id="fileFilter" type="search" placeholder="Search files and code" aria-label="Search files and code" />
             <div class="tools"><button id="newFileBtn" type="button" class="btn btn-sm">New file</button><button id="followBtn" type="button" class="btn btn-sm" aria-pressed="true" title="Open the file that a setting changes">Follow</button></div>
             <form id="newFile" autocomplete="off" hidden>
               <input id="newFilePath" type="text" placeholder="R/helpers.R" aria-label="Path of the new file" aria-describedby="newFileMsg" autocapitalize="none" spellcheck="false" />
@@ -219,7 +244,7 @@
           <nav id="fileTree" class="tree" aria-label="Project files"></nav>
         </div>
         <div class="viewer">
-          <div class="viewer-head"><span id="filePath"></span><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button><button id="saveFileBtn" type="button" class="btn btn-sm" aria-label="Download this file" title="Download this file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button></div></div>
+          <div class="viewer-head"><button id="backBtn" type="button" class="icon-btn" aria-label="Back to the file list"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span id="filePath"></span><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button><button id="saveFileBtn" type="button" class="btn btn-sm" aria-label="Download this file" title="Download this file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button></div></div>
           <p id="fileNote" class="file-note" hidden><span id="fileNoteText"></span> <button id="revertBtn" type="button" class="linkish">Revert</button></p>
           <pre id="fileView" aria-label="File contents"></pre>
           <textarea id="fileEdit" aria-label="Edit file contents" spellcheck="false" autocapitalize="none" hidden></textarea>
@@ -227,10 +252,11 @@
       </div>
       <div class="ship">
         <p id="formError" role="alert"></p>
+        <fieldset class="seg panes" aria-label="View"><button type="button" data-pane="form" aria-pressed="true">Setup</button><button type="button" data-pane="files" aria-pressed="false">Files</button></fieldset>
         <a id="fileCount" class="count" href="#preview">Files</a>
-        <details id="checks" class="menu menu-up" hidden><summary class="btn btn-warn"><span id="checksCount"></span></summary><div id="checksList"></div></details>
-        <button id="downloadBtn" type="button" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Download<span class="wide"> zip</span></span></button>
-        <button id="ghOpenBtn" type="button" class="btn btn-primary"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Create <span class="wide">GitHub </span>repo</span></button>
+        <details id="checks" class="menu menu-up" hidden><summary class="btn btn-warn" title="Settings to check"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.01"/></svg><span><span id="checksCount"></span><span class="lbl"> to check</span></span></summary><div id="checksList"></div></details>
+        <button id="downloadBtn" type="button" class="btn" aria-label="Download zip" title="Download zip"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span class="lbl">Download zip</span></button>
+        <button id="ghOpenBtn" type="button" class="btn btn-primary" aria-label="Create GitHub repo"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="lbl">Create GitHub repo</span><span class="short">Repo</span></button>
       </div>
     </section>
   </main>
@@ -272,8 +298,10 @@
     <h2>Questions</h2>
     <div>
       <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
-      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Share links include all of these.</p></details>
+      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Share links include all of these, so check an edited file for private data before you send one.</p></details>
       <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
+      <details><summary>Can I reuse my setup?</summary><p>Yes. Under More, pick Save as my starting point. It appears next to the other starting points in this browser, with everything except the project name, description and edited files. An account does the same across computers.</p></details>
+      <details><summary>Can the report be a web page?</summary><p>Yes. Turn on Publish the report under GitHub. A second workflow renders the HTML report and puts it on GitHub Pages after each push. In the new repository, set Settings, Pages, Source to GitHub Actions first. Anyone can read a Pages site, and private repositories need a paid GitHub plan for it.</p></details>
       <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
       <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited or added by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
       <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>

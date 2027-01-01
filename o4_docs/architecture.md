@@ -38,6 +38,11 @@ site/
   own: the pipeline step list, hand-edited files, files left out, and files the
   user added. `ownKey()` stores an added file under a folder token such as
   `{scripts}/helpers.R`, so it follows a folder rename.
+- A step the user added can have `from`, the id of the step it reads.
+  `resolveSteps()` drops it when that step is off or runs later.
+- `setPane()` — below 860px the page shows the form or the files, never both
+  (`body[data-pane]`). Call `setPane("form")` before you focus a form field.
+- `saveMine()` / `applyMine()` — the user's own starting point, in `localStorage`.
 - `exampleCode(c)` — the R code behind the "Working example" starter, shared by
   the scripts, `R/functions.R` and the report.
 - `findProblems(c)` — settings that are allowed but fail later, listed next to

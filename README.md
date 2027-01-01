@@ -3,7 +3,7 @@
 A zero-install web app for **reproducible R pipelines**. Name and configure a
 project, then download it as a zip or push it straight to a new GitHub
 repository. Settings cover packages, pipeline steps, folder names, figures, containers, CI,
-and docs, and you can edit any generated file before you download it.
+the README, and docs, and you can edit any generated file before you download it.
 
 > **Live site:** https://noahweidig.github.io/r-proj-template/
 
@@ -16,7 +16,9 @@ fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
 Docker/Dev Container toggles), and browse every generated file in the live
 preview, which opens the file a setting changes and marks the changed lines. Add,
 rename, describe and reorder the pipeline steps, edit any file by hand, add your
-own files, or leave files out. Undo covers all of it. Starter scripts can be
+own files, or leave files out. Undo covers all of it. **Changed** lists only the
+settings that differ from the defaults, and **More > Save as my starting point**
+keeps your setup in the browser for the next project. Starter scripts can be
 commented-out templates, headings only, or a working example that runs end to
 end. The page also lists settings that would fail later. Then either:
 
@@ -77,6 +79,8 @@ my-project/
 - **Makefile / `run.R`** — one command to reproduce every output.
 - **Docker / Dev Containers (optional)** — pin the OS + R version, or get a one-click VS Code / Codespaces environment.
 - **Optional CI** — a GitHub Action that runs the pipeline on push, with or without a lockfile.
+- **Published report (optional)** — a second workflow puts the HTML report on GitHub Pages.
+- **Dated packages (optional)** — install CRAN as it was on a chosen day.
 - **GitHub templates (optional)** — issue forms, PR template, Dependabot.
 - Custom pipeline steps, folder names, packages, config variables, and folders.
 
