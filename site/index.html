@@ -116,11 +116,11 @@
             <div id="customPkgList" class="custom-list"></div>
             <div class="tools"><button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button><button type="button" id="readPkgBtn" class="btn btn-sm" title="Finds the packages used in .R, .Rmd, .qmd and DESCRIPTION files. The files stay on your computer.">Find in my files</button></div>
             <input type="file" id="readPkgFile" multiple accept=".R,.r,.Rmd,.rmd,.qmd,.txt,text/plain" aria-label="R files or a DESCRIPTION file" hidden />
-            <p id="readPkgMsg" class="msg" role="status"></p>
+            <output id="readPkgMsg" class="msg"></output>
           </div>
           <div class="group" id="attachGroup" data-find="attach load install library masking">
             <div><p class="sub">Load with <code>library()</code></p><small>Turn one off to install it only, and call it as <code>pkg::function()</code>.</small></div>
-            <div id="attachList" class="pkg-group" role="group" aria-label="Packages to load"></div>
+            <fieldset id="attachList" class="pkg-group" aria-label="Packages to load"></fieldset>
           </div>
           <label class="field" id="conflictField"><span>Preferred functions</span>
             <textarea id="conflictPrefs" rows="2" placeholder="dplyr::first" autocapitalize="none" spellcheck="false"></textarea><small>One per line. conflicted picks these when 2 packages share a name.</small></label>

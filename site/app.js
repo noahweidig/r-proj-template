@@ -482,7 +482,7 @@ function packagesInFile(name, text) {
     const fields = [...text.matchAll(/^(Depends|Imports|Suggests):((?:.*\n?)(?:[ \t]+.*\n?)*)/gm)];
     found = fields.flatMap(([, field, list]) => list.split(",").map((x) => [x.replace(/\(.*/s, "").trim(), field === "Depends"]));
   } else {
-    const code = text.replace(/^\s*#(?!\|).*$/gm, "");
+    const code = text.replace(/^[ \t]*#(?!\|).*/gm, "");
     found = [...code.matchAll(/\b(?:library|require)\(\s*["']?([\w.]+)/g)].map((m) => [m[1], true])
       .concat([...code.matchAll(/\b([A-Za-z][\w.]*):::?[\w.`]/g)].map((m) => [m[1], false]));
   }
@@ -510,8 +510,8 @@ async function readPackageFiles(files) {
   }
   const added = [...found].filter(([n, load]) => addPackage(n, load)).length, known = found.size - added;
   const were = added === 1 ? "package" : "packages";
-  $("#readPkgMsg").textContent = found.size
-    ? `Added ${added} ${were}.${known ? ` ${known} already selected.` : ""}` : "No packages found in those files.";
+  const message = [`Added ${added} ${were}.`, known && `${known} already selected.`].filter(Boolean).join(" ");
+  $("#readPkgMsg").textContent = found.size ? message : "No packages found in those files.";
   if (!added) return;
   markPreset(null);
   refreshPreview({ follow: true });
@@ -2431,6 +2431,9 @@ function grammarFor(path) {
   return null;
 }
 
+/* a line that ends in a long row of = or -, in highlighted HTML */
+const isRule = (html) => /={30}$|-{30}$/.test(html.replace("</span>", ""));
+
 /* every token stays on one line, so splitting the result on \n is safe */
 function highlight(text, path) {
   const re = grammarFor(path);
@@ -2445,7 +2448,7 @@ function highlight(text, path) {
   }
   html += escHtml(text.slice(at));
   return html.replace(/\n$/, "").split("\n")
-    .map((l) => `<span class="ln${/[=-]{30,}(<\/span>)?$/.test(l) ? " is-rule" : ""}">${l}\n</span>`).join("");
+    .map((l) => `<span class="ln${isRule(l) ? " is-rule" : ""}">${l}\n</span>`).join("");
 }
 
 /* line by line: [" ", "-" or "+", text]. A longest common subsequence, after
@@ -2455,23 +2458,26 @@ function diffLines(before, after) {
   let head = 0, tail = 0;
   while (head < a.length && head < b.length && a[head] === b[head]) head++;
   while (tail < a.length - head && tail < b.length - head && a.at(-1 - tail) === b.at(-1 - tail)) tail++;
-  const x = a.slice(head, a.length - tail), y = b.slice(head, b.length - tail);
   const same = (list) => list.map((l) => [" ", l]);
-  const mid = [];
-  if (x.length * y.length > 4e6) mid.push(...x.map((l) => ["-", l]), ...y.map((l) => ["+", l])); // too long to compare
-  else {
-    const len = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1));
-    for (let i = x.length - 1; i >= 0; i--) {
-      for (let j = y.length - 1; j >= 0; j--) len[i][j] = x[i] === y[j] ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
-    }
-    let i = 0, j = 0;
-    while (i < x.length || j < y.length) {
-      if (i < x.length && j < y.length && x[i] === y[j]) { mid.push([" ", x[i++]]); j++; }
-      else if (i < x.length && (j === y.length || len[i + 1][j] >= len[i][j + 1])) mid.push(["-", x[i++]]);
-      else mid.push(["+", y[j++]]);
-    }
+  return [...same(a.slice(0, head)), ...diffMiddle(a.slice(head, a.length - tail), b.slice(head, b.length - tail)),
+    ...same(a.slice(a.length - tail))];
+}
+
+function diffMiddle(x, y) {
+  const removed = (list) => list.map((l) => ["-", l]), added = (list) => list.map((l) => ["+", l]);
+  if (x.length * y.length > 4e6) return [...removed(x), ...added(y)]; // too long to compare
+  const len = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1));
+  for (let i = x.length - 1; i >= 0; i--) {
+    for (let j = y.length - 1; j >= 0; j--) len[i][j] = x[i] === y[j] ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
   }
-  return [...same(a.slice(0, head)), ...mid, ...same(a.slice(a.length - tail))];
+  const out = [];
+  let i = 0, j = 0;
+  while (i < x.length && j < y.length) {
+    if (x[i] === y[j]) { out.push([" ", x[i++]]); j++; }
+    else if (len[i + 1][j] >= len[i][j + 1]) out.push(["-", x[i++]]);
+    else out.push(["+", y[j++]]);
+  }
+  return [...out, ...removed(x.slice(i)), ...added(y.slice(j))];
 }
 
 const DIFF_CLASS = { "-": " is-del", "+": " is-add", " ": "" };
@@ -2647,6 +2653,21 @@ function markNews(changed) {
   if (changed && $("#cfgForm").offsetParent) $('.panes [data-pane="files"]').classList.add("has-news");
 }
 
+/* shows the parts of the form that depend on other choices */
+function showFields(c) {
+  const shown = { crsFs: c.spatial, reportFields: c.quarto, htmlFields: c.quarto && ["html", "both"].includes(c.quartoFmt),
+    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, aptField: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr,
+    conflictField: hasPkg(c, "conflicted"), attachGroup: c.pkgs.length > 0, tocSideField: c.qToc,
+    pdfFields: c.quarto && ["pdf", "both"].includes(c.quartoFmt), holderField: !["none", "CC0-1.0"].includes(c.license),
+    rprofileFields: c.rprofile, workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
+    ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
+  $("#cranNote").textContent = c.rprofile || c.docker ? "Written to .Rprofile and the Dockerfile" : "Has no effect until .Rprofile or Dockerfile is on";
+  Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
+  Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
+    $(`#${t.id}`).closest(".opt").hidden = !isMet(t);
+  });
+}
+
 /* `reveal`: open the first file that this change added. `tag` groups typing in
  * one field into one undo step. `follow`: when the open file did not change,
  * open one that did. */
@@ -2677,18 +2698,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
   $("#slugEcho").textContent = c.slug;
   renderCount();
 
-  // parts of the form that depend on other choices
-  const shown = { crsFs: c.spatial, reportFields: c.quarto, htmlFields: c.quarto && ["html", "both"].includes(c.quartoFmt),
-    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, aptField: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr,
-    conflictField: hasPkg(c, "conflicted"), attachGroup: c.pkgs.length > 0, tocSideField: c.qToc,
-    pdfFields: c.quarto && ["pdf", "both"].includes(c.quartoFmt), holderField: !["none", "CC0-1.0"].includes(c.license),
-    rprofileFields: c.rprofile, workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
-    ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
-  $("#cranNote").textContent = c.rprofile || c.docker ? "Written to .Rprofile and the Dockerfile" : "Has no effect until .Rprofile or Dockerfile is on";
-  Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
-  Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
-    $(`#${t.id}`).closest(".opt").hidden = !isMet(t);
-  });
+  showFields(c);
   const on = [...c.steps];
   $$("#stepList .step-row").forEach((row) => {
     const step = on.find((s) => s.id === row.dataset.step);
@@ -2711,6 +2721,10 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
  * Settings that are allowed but will fail or surprise later. Each is
  * [is it a problem, field to focus, message].
  * ----------------------------------------------------------------------- */
+const badPrefs = (c) => hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f));
+const badApt = (c) => c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p));
+const badBranches = (c) => c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b));
+
 function findProblems(c) {
   const at = (id) => c.steps.findIndex((s) => s.id === id);
   const clean = at("cl"), dl = at("dl");
@@ -2742,9 +2756,9 @@ function findProblems(c) {
     [c.rprofile && c.envVars.some((v) => !/^[A-Za-z_]\w*$/.test(v)), "#envVars", "List environment variable names only, one per line. Values go in .Renviron.local."],
     [c.github && c.ciPages && !publishesReport(c), "#ciPages", "Publishing needs a Quarto report in HTML format."],
     [publishesReport(c), "#ciPages", "To publish the report, set Settings > Pages > Source to GitHub Actions in the new repository. Pages sites are public."],
-    [hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f)), "#conflictPrefs", "Write each preferred function as package::function."],
-    [c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p)), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
-    [c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b)), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
+    [badPrefs(c), "#conflictPrefs", "Write each preferred function as package::function."],
+    [badApt(c), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
+    [badBranches(c), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
     [c.docker && c.quarto && c.dockerBase === "r-ver", "#dockerBase", "rocker/r-ver does not include Quarto. Use rocker/tidyverse to render the report, or rocker/verse for PDF."],
     ...Object.keys(c.ownFiles).map((k) => ownPath(c, k)).filter((p) => p in generated)
@@ -2804,7 +2818,7 @@ function initJump() {
     const shown = secs.filter((s) => !s.classList.contains("miss"));
     const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
     const here = atEnd && shown.at(-1)?.getBoundingClientRect().top < innerHeight ? null
-      : shown.filter((s) => s.getBoundingClientRect().top <= edge).at(-1) || shown[0];
+      : shown.findLast((s) => s.getBoundingClientRect().top <= edge) || shown[0];
     if (here) mark(here);
   };
   const head = strip.parentElement; // it grows when its buttons wrap

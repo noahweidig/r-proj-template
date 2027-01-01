@@ -124,6 +124,7 @@ input[aria-invalid="true"] { border-color: var(--bad) !important; box-shadow: 0 
 /* packages */
 .pkg-grid { display: grid; gap: 14px; }
 .pkg-group { display: flex; flex-wrap: wrap; gap: 8px; }
+fieldset.pkg-group { margin: 0; padding: 0; border: 0; }
 .pkg-group p { flex-basis: 100%; font-size: .9rem; color: var(--dim); }
 .pkg { position: relative; }
 .pkg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -366,9 +367,8 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
 }
 @media (max-width: 560px) {
   :root { --top: 52px; --bar: 0px; }
-  .top { position: static; }
   .wide, .count, .form-head h2 { display: none; }
-  .top { padding-inline: 12px; gap: 4px; }
+  .top { position: static; padding-inline: 12px; gap: 4px; }
   .top nav { gap: 0; }
   .acct-link { white-space: nowrap; }
   .row:not(.tight) { grid-template-columns: minmax(0, 1fr); }
