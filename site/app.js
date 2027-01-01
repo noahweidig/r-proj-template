@@ -423,7 +423,7 @@ function readCustomPackages() {
 }
 
 /* "owner/repo@ref" installs from GitHub and loads as "repo" */
-const withLib = (p) => ({ ...p, lib: p.name.replace(/[@#].*$/, "").split("/").pop(), remote: p.name.includes("/") });
+const withLib = (p) => ({ ...p, lib: p.name.split(/[@#]/)[0].split("/").pop(), remote: p.name.includes("/") });
 
 /* package names in pasted text: a list, or library() and require() calls */
 function parsePackages(text) {
@@ -781,6 +781,9 @@ function exampleCode(c) {
     const path = `file.path(${dir}, "${name}.csv")`;
     return vroom ? `vroom(${path}, show_col_types = FALSE)` : `read.csv(${path})`;
   };
+  let writer = "write.csv", writerArgs = ["row.names = FALSE"];
+  if (geo) [writer, writerArgs] = ["st_write", ["delete_dsn = TRUE", "quiet = TRUE"]];
+  else if (vroom) [writer, writerArgs] = ["vroom_write", ['delim = ","']];
   const source = geo ? 'st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)' : "airquality";
   const clean = [
     janitor ? "clean <- clean_names(raw)" : "clean <- raw",
@@ -796,10 +799,7 @@ function exampleCode(c) {
     download: geo
       ? [`raw <- ${source}`, "unlink(dest)", "st_write(st_transform(raw, CRS_GEO), dest, quiet = TRUE)"]
       : [vroom ? 'vroom_write(airquality, dest, delim = ",")' : "write.csv(airquality, dest, row.names = FALSE)"],
-    write: geo
-      ? callLines(c, "st_write", ["clean", 'file.path(DATA_CLEAN, "data_clean.gpkg")', "delete_dsn = TRUE", "quiet = TRUE"])
-      : callLines(c, vroom ? "vroom_write" : "write.csv",
-        ["clean", 'file.path(DATA_CLEAN, "data_clean.csv")', vroom ? 'delim = ","' : "row.names = FALSE"]),
+    write: callLines(c, writer, ["clean", `file.path(DATA_CLEAN, "data_clean.${geo ? "gpkg" : "csv"}")`, ...writerArgs]),
     model: geo ? "results <- lm(sid74 ~ bir74, data = clean)" : "results <- lm(ozone ~ temp + wind, data = clean)",
     plot: geo
       ? ["p <- ggplot(clean) +", `${step}geom_sf(aes(fill = sid_rate)) +`, `${step}scale_fill_viridis_c() +`,
@@ -910,8 +910,10 @@ function qmdFormatBlock(c) {
   }
 }
 
-const qmdChunk = (c, template, example) =>
-  (c.starter === "blank" ? [] : isExample(c) ? example : [template]);
+function qmdChunk(c, template, example) {
+  if (c.starter === "blank") return [];
+  return isExample(c) ? example : [template];
+}
 
 /* tar_make() finds tar_read() in the report and runs the cleaning step first */
 function qmdData(c) {
@@ -980,7 +982,8 @@ function genReadme(c, paths) {
   ];
   const many = c.authors.length > 1;
   c.authors.forEach((a, i) => {
-    L.push(`> Author:  ${a.name}${a.email ? ` <${a.email}>` : ""}${many && a.orcid ? ` (ORCID ${a.orcid})` : ""}${i < c.authors.length - 1 ? "  " : ""}`);
+    const email = a.email ? ` <${a.email}>` : "", orcid = many && a.orcid ? ` (ORCID ${a.orcid})` : "";
+    L.push(`> Author:  ${a.name}${email}${orcid}${i < c.authors.length - 1 ? "  " : ""}`);
     if (!many && a.orcid) L.push(`> ORCID:   ${a.orcid}`);
   });
   L.push(
@@ -1405,7 +1408,7 @@ function genUvrReadme(c) {
 }
 
 function genRenvReadme(c) {
-  const remotes = c.customPkgs.filter((p) => p.remote);
+  const remotes = c.customPkgs.filter((p) => p.remote).map((p) => `"${p.name}"`).join(", ");
   return [
     "# renv", "",
     "This project uses [renv](https://rstudio.github.io/renv/) to pin package",
@@ -1413,7 +1416,7 @@ function genRenvReadme(c) {
     "First time setup, run once in R from the project root:", "",
     "```r",
     'if (!requireNamespace("renv", quietly = TRUE)) install.packages("renv")',
-    ...(remotes.length ? [`renv::install(c(${remotes.map((p) => `"${p.name}"`).join(", ")})) # from GitHub`] : []),
+    ...(remotes ? [`renv::install(c(${remotes})) # from GitHub`] : []),
     "renv::init()        # creates renv.lock from your installed packages",
     "```", "",
     "Collaborators then restore the exact environment with:", "",
@@ -1499,6 +1502,7 @@ function genDockerfile(c) {
       ""
     );
   } else {
+    const remotes = c.customPkgs.filter((p) => p.remote).map((p) => `'${p.name}'`).join(", ");
     const ids = c.pkgs.map((p) => `'${p.label}'`)
       .concat(c.customPkgs.filter((p) => !p.remote).map((p) => `'${p.name}'`))
       .concat(c.targets ? ["'targets'", ...(c.quarto ? ["'tarchetypes'"] : [])] : [])
@@ -1506,8 +1510,8 @@ function genDockerfile(c) {
     L.push(
       "# Install packages directly (no renv lockfile)",
       `RUN R -e "install.packages(c(${ids}), repos = 'https://cloud.r-project.org')"`,
-      ...(c.customPkgs.some((p) => p.remote)
-        ? [`RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org'); remotes::install_github(c(${c.customPkgs.filter((p) => p.remote).map((p) => `'${p.name}'`).join(", ")}))"`] : []),
+      ...(remotes
+        ? [`RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org'); remotes::install_github(c(${remotes}))"`] : []),
       ""
     );
   }
@@ -1683,6 +1687,16 @@ function ciPackages(c) {
   return [...new Set(p)].map((n) => (n.includes("/") ? n : `any::${n}`));
 }
 
+/* the example can run end to end; a template only has comments to run */
+function ciRunLines(c, script) {
+  if (c.targets) return ["Rscript -e 'targets::tar_make()'"];
+  const dir = projDirs(c).scripts;
+  return [
+    ...(isExample(c) ? c.steps : [script]).map((s) => `Rscript -e 'source("${dir}/${s.file}")'`),
+    ...(isExample(c) && c.quarto ? [`quarto render ${dir}/${reportFile(c)}`] : []),
+  ];
+}
+
 function genCI(c) {
   const cid = projDirs(c);
   const ciScript = stepById(c, "cl") || c.steps[0];
@@ -1763,11 +1777,7 @@ function genCI(c) {
   if (c.ciRun && (c.targets || ciScript)) steps.push(
     "      - name: Run pipeline",
     "        run: |",
-    // the example can run end to end; a template only has comments to run
-    ...(c.targets
-      ? ["          Rscript -e 'targets::tar_make()'"]
-      : (isExample(c) ? c.steps : [ciScript]).map((s) => `          Rscript -e 'source("${cid.scripts}/${s.file}")'`)),
-    ...(isExample(c) && c.quarto && !c.targets ? [`          quarto render ${cid.scripts}/${reportFile(c)}`] : [])
+    ...ciRunLines(c, ciScript).map((l) => `          ${l}`)
   );
   return steps.join("\n") + "\n";
 }
@@ -2124,7 +2134,7 @@ function renderTree(added = [], updated = []) {
 
 /* `before`: the previous text of this file, to mark the lines that changed */
 function renderFile(before) {
-  const key = view.keys[view.selected], out = skipped.includes(key), edited = key in edits, own = isOwn(key);
+  const key = view.keys[view.selected], out = skipped.includes(key);
   const text = textOf(view.selected);
   if (out) view.editing = false;
   $("#filePath").textContent = view.selected;
@@ -2140,10 +2150,15 @@ function renderFile(before) {
     pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
   }
   pre.classList.toggle("is-out", out);
+  renderFileTools(key, out);
+}
+
+function renderFileTools(key, out) {
+  const edited = key in edits, putBack = out ? "Put back" : "Leave out";
   $("#editBtn").hidden = out;
   $("#editBtn").textContent = view.editing ? "Done" : "Edit";
   $("#skipBtn").hidden = isRequired(key) && !out;
-  $("#skipBtn").textContent = own ? "Delete" : out ? "Put back" : "Leave out";
+  $("#skipBtn").textContent = isOwn(key) ? "Delete" : putBack;
   $("#fileNote").hidden = !out && !edited;
   $("#fileNoteText").textContent = out
     ? "Left out of the download and the repository."
@@ -2188,6 +2203,20 @@ function saveEdit(text) {
   document.dispatchEvent(new Event("setup-change"));
 }
 
+/* the open file, unless the change only touched others */
+function fileToShow(added, updated) {
+  if (added.length) return added[0];
+  if (!updated.length || updated.includes(view.selected)) return view.selected;
+  return updated.find((p) => p !== "README.md") || updated[0];
+}
+
+function showInTree() {
+  const tree = $("#fileTree"), row = $("[aria-current]", tree);
+  if (!row) return;
+  const box = tree.getBoundingClientRect(), at = row.getBoundingClientRect();
+  if (at.top < box.top || at.bottom > box.bottom) tree.scrollTop += at.top - box.top - tree.clientHeight / 2;
+}
+
 /* `reveal`: open the first file that this change added. `tag` groups typing in
  * one field into one undo step. `follow`: when the open file did not change,
  * open one that did. */
@@ -2204,21 +2233,14 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
 
   const old = view.selected;
   view.selected = paths.find((p) => view.keys[p] === oldKey) || "R/config.R";
-  if (view.follow) {
-    if (reveal && added.length) view.selected = added[0];
-    else if (follow && updated.length && !updated.includes(view.selected)) {
-      view.selected = updated.find((p) => p !== "README.md") || updated[0];
-    }
-  }
+  if (view.follow) view.selected = fileToShow(reveal ? added : [], follow ? updated : []);
   if (view.keys[view.selected] !== oldKey) view.editing = false;
   renderTree(added, follow ? updated : []);
   renderFile(follow ? before.get(view.keys[view.selected]) : undefined);
-  const row = view.selected !== old && $("[aria-current]", $("#fileTree"));
-  if (row) {
-    const tree = $("#fileTree"), box = tree.getBoundingClientRect(), at = row.getBoundingClientRect();
-    if (at.top < box.top || at.bottom > box.bottom) tree.scrollTop += row.getBoundingClientRect().top - tree.getBoundingClientRect().top - tree.clientHeight / 2;
+  if (view.selected !== old) {
+    showInTree();
+    if (!$(".is-changed")) $("#fileView").scrollTop = 0;
   }
-  if (view.selected !== old && !$(".is-changed")) $("#fileView").scrollTop = 0;
 
   $("#slugEcho").textContent = c.slug;
   renderCount();
@@ -2631,7 +2653,7 @@ function initNewFile() {
     if (!form.hidden) { close(); return; }
     form.hidden = false;
     // start in the folder of the open file
-    input.value = view.selected.includes("/") ? view.selected.replace(/[^/]+$/, "") : "";
+    input.value = view.selected.slice(0, view.selected.lastIndexOf("/") + 1);
     input.focus();
   });
   $("#newFileCancel").addEventListener("click", close);
@@ -2700,7 +2722,8 @@ function initSteps() {
     if ("note" in btn.dataset) {
       const note = $(".st-note", btn.closest(".step-row"));
       note.hidden = !note.hidden;
-      openNotes[note.hidden ? "delete" : "add"](id);
+      if (note.hidden) openNotes.delete(id);
+      else openNotes.add(id);
       btn.setAttribute("aria-expanded", String(!note.hidden));
       if (!note.hidden) note.focus();
       return;

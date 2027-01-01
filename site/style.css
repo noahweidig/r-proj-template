@@ -159,7 +159,7 @@ input[aria-invalid="true"] { border-color: var(--bad) !important; box-shadow: 0 
 
 /* preview */
 .preview { position: sticky; top: var(--top); height: calc(100vh - var(--top)); height: calc(100dvh - var(--top)); display: flex; flex-direction: column; background: var(--soft); border-left: 1px solid var(--line); }
-#divider { position: absolute; z-index: 11; inset: 0 auto 0 -5px; width: 9px; cursor: col-resize; touch-action: none; }
+#divider { position: absolute; z-index: 11; inset: 0 auto 0 -5px; width: 9px; padding: 0; border: 0; background: none; cursor: col-resize; touch-action: none; }
 #divider:is(:hover, :active, :focus-visible) { background: linear-gradient(to right, transparent 3px, var(--blue) 3px 6px, transparent 6px); }
 .files { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(190px, 260px) 1fr; grid-template-rows: minmax(0, 1fr); }
 .tree-pane { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
