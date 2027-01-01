@@ -147,8 +147,8 @@ const today = () => new Date().toISOString().slice(0, 10);
 const year  = () => new Date().getFullYear();
 const pad   = (s, n) => (s + " ".repeat(n)).slice(0, n);
 
-const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const shQuote = (v) => `'${String(v).replace(/'/g, "'\\''")}'`;
+const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.codePointAt(0)};`);
+const shQuote = (v) => `'${String(v).replaceAll("'", "'\\''")}'`;
 
 /* ── numbering helpers ───────────────────────────────────────────────── */
 function numPrefix(n, style) {
@@ -1670,6 +1670,7 @@ const view = { files: {}, selected: "R/config.R", closed: new Set() };
 
 /* the same file keeps its selection when the numbering or project name changes */
 const unnumbered = (p) => p.replace(/(^|\/)(?:\d{1,2}|[a-eA-E])_/g, "$1").replace(/^[^/]+\.Rproj$/, ".Rproj");
+const byName = (a, b) => a.localeCompare(b);
 const isKeep = (p) => p.endsWith(".gitkeep");
 
 function renderTree(added) {
@@ -1681,12 +1682,12 @@ function renderTree(added) {
     if (file !== ".gitkeep") node.files.push(file);
   });
   const draw = (node, prefix) => {
-    const dirs = Object.keys(node.dirs).sort().map((d) => {
+    const dirs = Object.keys(node.dirs).sort(byName).map((d) => {
       const path = `${prefix}${d}`;
       const open = view.closed.has(path) ? "" : " open";
       return `<details data-dir="${escHtml(path)}"${open}><summary>${escHtml(d)}</summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
     });
-    const files = node.files.sort().map((f) => {
+    const files = node.files.sort(byName).map((f) => {
       const path = prefix + f;
       return `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
         `${added.includes(path) ? ' class="is-new"' : ""}>${escHtml(f)}</button>`;
@@ -1700,7 +1701,10 @@ function renderTree(added) {
 
 function renderFile() {
   $("#filePath").textContent = view.selected;
-  $("#fileView").innerHTML = highlight(view.files[view.selected] ?? "", view.selected);
+  const pre = $("#fileView");
+  pre.innerHTML = highlight(view.files[view.selected] ?? "", view.selected);
+  // a tab stop only when there is something to scroll with the keyboard
+  pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
 }
 
 /* `reveal`: open the first file that this change added */
@@ -1779,9 +1783,9 @@ let ridgeSeed = null;
 function drawRidges(seed) {
   if (seed === ridgeSeed) return;
   ridgeSeed = seed;
-  let a = seed | 0;
+  let a = seed >>> 0;
   const rnd = () => { // mulberry32
-    a = (a + 0x6d2b79f5) | 0;
+    a = (a + 0x6d2b79f5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;

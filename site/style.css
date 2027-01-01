@@ -177,7 +177,7 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
 .who { display: flex; align-items: center; gap: 10px; }
 .who img { border-radius: 50%; }
 .who .linkish { margin-left: auto; }
-.cli { margin: 12px 0; padding: 14px 16px; overflow-x: auto; border-radius: 9px; background: var(--soft); line-height: 1.6; }
+.cli { margin: 12px 0; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 9px; background: var(--soft); line-height: 1.6; }
 .progress { margin: 0; padding: 0; list-style: none; }
 .progress li { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
 .progress li::before { content: ""; flex: none; width: 16px; height: 16px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }

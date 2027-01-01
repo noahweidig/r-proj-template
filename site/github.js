@@ -47,7 +47,7 @@ async function api(path, { method = "GET", body, token = gh.token } = {}) {
 }
 
 /* ── what the dialog currently describes ─────────────────────────────── */
-const repoName = (s) => s.trim().replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+const repoName = (s) => s.trim().replace(/[^\w.]+/g, "-").replace(/^-|-$/g, "").slice(0, 100);
 
 function publishOptions() {
   const c = readConfig();
