@@ -40,8 +40,8 @@ When a catalogue or structure change lands, update the user-facing copy too:
 ## Static-site rules
 
 - No build step, no external runtime dependencies beyond the vendored JSZip /
-  FileSaver, except `api.github.com` when the user publishes. Everything runs
-  client-side.
+  FileSaver, except `api.github.com` when the user publishes, and the
+  `neon/ghlogin.mjs` function for GitHub login. Everything else runs client-side.
 - Icons are inline SVG (including the favicon) — no emoji glyphs, so rendering is
   consistent across platforms.
 - Styling is theme-aware through CSS custom properties; support both light and

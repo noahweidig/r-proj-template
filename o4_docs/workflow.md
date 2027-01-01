@@ -31,6 +31,24 @@ Push to `main`. `.github/workflows/deploy-pages.yml` deploys `site/` to GitHub
 Pages automatically when the push touches `site/`. Enable Pages once under
 **Settings → Pages → Source: GitHub Actions**.
 
+## GitHub login
+
+1. Create an OAuth App at <https://github.com/settings/applications/new> with
+   callback URL `https://noahweidig.github.io/r-proj-template/callback.html`.
+2. Deploy the function from the repo root, in a Neon project in a region that
+   supports Functions:
+
+   ```bash
+   neon link
+   neon functions deploy ghlogin --src neon/ghlogin.mjs \
+     --env GITHUB_CLIENT_SECRET=... \
+     --config-var GITHUB_CLIENT_ID=... \
+     --config-var ALLOWED_ORIGIN=https://noahweidig.github.io
+   ```
+
+3. Put the client ID and function URL in `OAUTH` in `site/github.js`, and add the
+   function's origin to `connect-src` in `site/index.html`.
+
 ## Quick checks before a PR
 
 - [ ] `node --check` passes for `site/app.js` and `site/github.js`.

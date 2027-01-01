@@ -23,6 +23,7 @@ site/
 ├── style.css    # all styling (light/dark themes via CSS variables)
 ├── app.js       # the generator: PACKAGES catalogue, PRESETS, gen* functions
 ├── github.js    # creates a repository and pushes through api.github.com
+├── callback.*   # where GitHub returns after login; hands the code to the builder
 ├── theme.js     # sets the theme before first paint
 └── vendor/      # JSZip + FileSaver (client-side zipping/download)
 ```
@@ -50,8 +51,16 @@ site/
 
 If step 2 fails, the repository is remembered so the button retries the push.
 The token is held in a variable only: never store it, log it or put it in the
-DOM. The page's Content-Security-Policy limits requests to `api.github.com`, so
+DOM. The page's Content-Security-Policy limits requests to `api.github.com` (plus the login function once configured), so
 inline scripts and `style=""` attributes will not work.
+
+### GitHub login
+
+`github.js` opens GitHub in a popup (OAuth with PKCE and `state`). `callback.js`
+sends the result back over a `BroadcastChannel`. `neon/ghlogin.mjs`, a Neon
+Function, swaps the code for a token because GitHub requires the client secret
+there. It uses no database and stores nothing. With `OAUTH` unset in
+`github.js`, only the access-token form shows.
 
 ## Generated project shape
 
