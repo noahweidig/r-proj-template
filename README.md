@@ -1,8 +1,8 @@
 # R Project Template
 
-The one-stop shop for **reproducible R pipelines** — a gorgeous, zero-install
-web app that lets anyone name, configure, and download a ready-to-go project
-as a zip. 25+ toggles cover packages, pipeline style, containers, CI, and
+A zero-install web app for **reproducible R pipelines**. Name and configure a
+project, then download it as a zip or push it straight to a new GitHub
+repository. 25+ toggles cover packages, pipeline style, containers, CI, and
 docs, so you can dial in exactly the amount of reproducibility rigor a
 project needs.
 
@@ -14,9 +14,15 @@ project needs.
 
 Open the [site](https://noahweidig.github.io/r-proj-template/), fill in a few
 fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
-Docker/Dev Container toggles), watch the live preview across six tabs, and
-click **Download**. You get a zip containing a fully-configured project — no
-script to run. Everything happens in your browser; nothing is uploaded.
+Docker/Dev Container toggles), and browse every generated file in the live
+preview. Then either:
+
+- **Download zip**: built in your browser, nothing is uploaded.
+- **Create GitHub repo**: creates the repository (personal or organization) and
+  pushes the project as one commit, with topics, CI and README badges set up.
+  This needs a GitHub access token, which stays in the tab's memory and is sent
+  only to `api.github.com`. Prefer no token? The same dialog writes the
+  equivalent `gh` commands.
 
 Your setup autosaves in the browser, and can be exported to JSON, imported
 back in, or shared as a link so a whole team starts from the same
@@ -62,12 +68,9 @@ my-project/
 - **`targets` (optional)** — a DAG pipeline (`_targets.R`) that skips steps whose inputs haven't changed.
 - **Makefile / `run.R`** — one command to reproduce every output.
 - **Docker / Dev Containers (optional)** — pin the OS + R version, or get a one-click VS Code / Codespaces environment.
-- **Optional CI** — a GitHub Action that runs the pipeline on push.
+- **Optional CI** — a GitHub Action that runs the pipeline on push, with or without a lockfile.
 - **GitHub templates (optional)** — issue forms, PR template, Dependabot.
 - Custom packages, config variables, and folders — extend beyond the built-in catalogue.
-
-See the site's [**All options**](https://noahweidig.github.io/r-proj-template/#options)
-section for the full list of toggles.
 
 ## Developing the site
 
@@ -80,7 +83,7 @@ python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
 The project generators live in `site/app.js` and mirror the output of
-`setup.R`. Pushes to `main` that touch `site/` are deployed to GitHub Pages by
+`setup.R`; GitHub publishing is in `site/github.js`. Pushes to `main` that touch `site/` are deployed to GitHub Pages by
 [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml).
 
 > **Enabling Pages:** in repo **Settings → Pages**, set **Source** to

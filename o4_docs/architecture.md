@@ -14,26 +14,44 @@ covers a fixed, spatial-leaning setup.
 
 A static, build-step-free site — plain HTML/CSS/JS — that mirrors `setup.R` but
 exposes far more toggles and builds the project as a zip in the browser with
-[JSZip](https://stuk.github.io/jszip/). Nothing is uploaded.
+[JSZip](https://stuk.github.io/jszip/). Nothing is uploaded unless the user
+pushes to GitHub.
 
 ```
 site/
-├── index.html   # the builder form + marketing/FAQ sections
+├── index.html   # the builder form, file browser, GitHub dialog, FAQ
 ├── style.css    # all styling (light/dark themes via CSS variables)
 ├── app.js       # the generator: PACKAGES catalogue, PRESETS, gen* functions
+├── github.js    # creates a repository and pushes through api.github.com
+├── theme.js     # sets the theme before first paint
 └── vendor/      # JSZip + FileSaver (client-side zipping/download)
 ```
 
 ### How `app.js` is organised
 
 - `PACKAGES` — the package catalogue (order = load order in `R/config.R`).
+- `TOGGLES` — every on/off option, grouped; rendered into the form.
 - `PRESETS` — named starting points that patch the form.
 - `readConfig()` — reads the form into a plain config object `c`.
 - `gen*()` functions — one per generated file (`genConfig`, `genReadme`,
   `genMakefile`, `genTargetsFile`, …). Each returns file **text**.
-- `buildTree()` — the ASCII tree used in both the live preview and the README.
+- `buildTree()` — the ASCII tree written into the generated README.
 - `buildFiles(c)` — assembles the `{ path: content }` map that becomes the zip.
+- `refreshPreview()` — shows `buildFiles` output in the file browser.
 - `downloadZip()` — zips `buildFiles` output and triggers the download.
+
+### How `github.js` publishes
+
+1. `POST /user/repos` (or `/orgs/{org}/repos`) with `auto_init`, because the Git
+   data API rejects empty repositories.
+2. Create a tree and a parentless commit, then force-update the default branch,
+   leaving one commit. This only ever runs on a repository the page just created.
+3. Set topics. A failure here is reported but does not fail the publish.
+
+If step 2 fails, the repository is remembered so the button retries the push.
+The token is held in a variable only: never store it, log it or put it in the
+DOM. The page's Content-Security-Policy limits requests to `api.github.com`, so
+inline scripts and `style=""` attributes will not work.
 
 ## Generated project shape
 

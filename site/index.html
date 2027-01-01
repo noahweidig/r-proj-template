@@ -1,522 +1,240 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>R Project Template — reproducible R projects in one click</title>
-  <meta name="description" content="Name and configure a reproducible R project, then download a ready-to-extract zip. Best-practice structure, renv, targets, Quarto, Makefile, Docker, Dev Containers, testthat, and a tidy pipeline — the one-stop shop for reproducible R research." />
-  <meta name="color-scheme" content="dark light" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://avatars.githubusercontent.com; connect-src https://api.github.com; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>R Project Template: reproducible R projects</title>
+  <meta name="description" content="Configure a reproducible R project with renv, targets, Quarto, Docker and CI. Download it as a zip or push it straight to a new GitHub repository." />
+  <meta name="color-scheme" content="light dark" />
   <link rel="canonical" href="https://noahweidig.github.io/r-proj-template/" />
-
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="R Project Template — reproducible R projects in one click" />
-  <meta property="og:description" content="Configure a best-practice, fully reproducible R project — renv, targets, Quarto, Docker, Dev Containers, CI — and download it as a zip. Nothing uploaded, everything runs in your browser." />
+  <meta property="og:title" content="R Project Template" />
+  <meta property="og:description" content="Configure a reproducible R project, then download it or push it to a new GitHub repository." />
   <meta property="og:url" content="https://noahweidig.github.io/r-proj-template/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="R Project Template — reproducible R projects in one click" />
-  <meta name="twitter:description" content="Configure and download a best-practice, fully reproducible R project skeleton. 100% client-side." />
-
+  <script src="theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1020'/%3E%3Cg fill='none' stroke='%236ee7ff' stroke-width='7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M50 24 78 38 78 66 50 80 22 66 22 38Z'/%3E%3Cpath d='M22 38 50 52 78 38'/%3E%3Cpath d='M50 52 50 80'/%3E%3C/g%3E%3C/svg%3E" />
-
-  <!-- zip generation, all client-side, vendored (no external requests) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231c5fae'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='7' stroke-linejoin='round'%3E%3Cpath d='M50 20 78 35V66L50 81 22 66V35Z'/%3E%3Cpath d='M22 35 50 51 78 35M50 51V81'/%3E%3C/g%3E%3C/svg%3E" />
   <script src="vendor/jszip.min.js" defer></script>
   <script src="vendor/FileSaver.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="github.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
-      <span class="brand-name">R Project <strong>Template</strong></span>
-    </div>
-    <button id="navToggle" class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="topnav">
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-      <span class="nav-toggle-bar"></span>
-    </button>
-    <nav id="topnav" class="topnav">
-      <a href="#builder">Builder</a>
-      <a href="#workflow">Workflow</a>
-      <a href="#options">All options</a>
-      <a href="#faq">FAQ</a>
-      <a href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener">GitHub <svg class="ic link-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
-      <button id="themeToggle" class="theme-toggle" aria-label="Switch to light theme" aria-pressed="false" title="Toggle light / dark">
-        <svg class="ti ti-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-        </svg>
-        <svg class="ti ti-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      </button>
+  <header class="top">
+    <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/></svg>R Project Template</a>
+    <nav aria-label="Main">
+      <a class="wide" href="#order">How it runs</a>
+      <a class="wide" href="#faq">Questions</a>
+      <a class="icon-btn" href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"><svg class="ic ti-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </nav>
   </header>
 
-  <section class="hero">
-    <div class="hero-glow"></div>
-    <div class="hero-inner">
-      <span class="eyebrow">The one-stop shop for reproducible R</span>
-      <h1>Spin up a clean R project<br /><span class="grad">in one click.</span></h1>
-      <p class="lede">
-        Name it, configure it, download it. You get a best-practice project skeleton —
-        numbered pipeline or a <code>targets</code> DAG, <code>config.R</code>, <code>renv</code>,
-        Quarto report, Makefile, Docker, Dev Containers, CI, and tests — zipped and ready to
-        extract. No setup script to run.
-      </p>
-      <div class="hero-cta">
-        <a href="#builder" class="btn btn-primary btn-lg">Build my project →</a>
-        <a href="#options" class="btn btn-ghost btn-lg">See every option</a>
-      </div>
-      <div class="hero-badges">
-        <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> 100% in your browser</span>
-        <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Nothing uploaded</span>
-        <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> Save, export &amp; share your setup</span>
-        <span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg> 25+ toggles, zero lock-in</span>
-      </div>
+  <section class="hero" id="top">
+    <svg id="ridges" viewBox="0 0 640 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="hero-in">
+      <h1>Set up a reproducible R project</h1>
+      <p>Pick a starting point and change what you need. Then download it, or push it straight to a new GitHub repository.</p>
+    </div>
+    <div class="presets" role="group" aria-label="Starting points">
+      <button type="button" class="preset" data-preset="spatial" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4zM8 2v16M16 6v16"/></svg><b>Spatial</b><span>sf, terra, CRS settings and a targets pipeline</span></button>
+      <button type="button" class="preset" data-preset="tabular" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20v-6M12 20V4M18 20V10"/></svg><b>Tabular</b><span>tidyverse and targets, with tests and linting</span></button>
+      <button type="button" class="preset" data-preset="minimal" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><b>Minimal</b><span>2 packages, 4 scripts and run.R</span></button>
+      <button type="button" class="preset" data-preset="full" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg><b>Everything</b><span>Adds Docker, Codespaces, citation and community files</span></button>
     </div>
   </section>
 
-  <main id="builder" class="builder">
-    <div class="builder-grid">
-      <!-- ── form ─────────────────────────────────────────── -->
-      <form id="cfgForm" class="panel form-panel" autocomplete="off">
-        <h2 class="panel-title">1 · Configure</h2>
-
-        <!-- presets -->
-        <div class="presets" role="group" aria-label="Start from a preset">
-          <span class="presets-label">Start from a preset</span>
-          <div class="preset-row">
-            <button type="button" class="preset" data-preset="spatial"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg> Spatial</button>
-            <button type="button" class="preset" data-preset="tabular"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="14"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="10"/></svg> Tabular</button>
-            <button type="button" class="preset" data-preset="minimal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg> Minimal</button>
-            <button type="button" class="preset" data-preset="full"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg> Full repro</button>
-          </div>
+  <main id="builder" class="work">
+    <form id="cfgForm" class="form" autocomplete="off" novalidate>
+      <div class="form-head">
+        <h2>Configure</h2>
+        <div class="tools">
+          <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
+          <button type="button" id="exportCfgBtn" class="btn btn-sm" title="Save this setup as JSON">Export</button>
+          <button type="button" id="importCfgBtn" class="btn btn-sm" title="Load a setup from JSON">Import</button>
+          <button type="button" id="resetBtn" class="btn btn-sm">Reset</button>
+          <input type="file" id="importCfgFile" accept="application/json" aria-label="Setup file" hidden />
         </div>
-
-        <!-- save / share this exact setup -->
-        <div class="presets" role="group" aria-label="Save or share your setup">
-          <span class="presets-label">Save &amp; share this setup <small class="hint">(auto-saved in your browser)</small></span>
-          <div class="preset-row">
-            <button type="button" id="shareLinkBtn" class="btn btn-ghost btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Copy link</button>
-            <button type="button" id="exportCfgBtn" class="btn btn-ghost btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export JSON</button>
-            <button type="button" id="importCfgBtn" class="btn btn-ghost btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Import JSON</button>
-            <input type="file" id="importCfgFile" accept="application/json" hidden />
+      </div>
+        <details class="sec" data-sec="project" open>
+          <summary><h3>Project</h3><span class="sec-sum" id="sum-project"></span></summary>
+          <div class="sec-body">
+          <label class="field"><span>Project name <em>required</em></span>
+            <input id="projName" type="text" placeholder="my-spatial-analysis" required /><small>Folder: <code id="slugEcho">my-project</code></small></label>
+          <label class="field"><span>Author <em>required</em></span>
+            <input id="author" type="text" placeholder="Jane Researcher" required /></label>
+          <label class="field"><span>Description</span>
+            <input id="description" type="text" placeholder="One line on what this project does" /></label>
+          <div class="row"><label class="field"><span>Email</span>
+            <input id="email" type="email" placeholder="jane@example.org" /></label><label class="field"><span>ORCID</span>
+            <input id="orcid" type="text" placeholder="0000-0002-1825-0097" /></label></div>
           </div>
-        </div>
-
-        <fieldset class="fs">
-          <legend>Identity</legend>
-          <label class="field">
-            <span>Project name <em>*</em></span>
-            <input id="projName" type="text" placeholder="my-spatial-analysis" required />
-            <small id="projSlugHint" class="hint">Folder will be named <code id="slugEcho">my-spatial-analysis</code></small>
-          </label>
-          <label class="field">
-            <span>Author <em>*</em></span>
-            <input id="author" type="text" placeholder="Jane Researcher" required />
-          </label>
-          <div class="field-row">
-            <label class="field">
-              <span>Email</span>
-              <input id="email" type="email" placeholder="jane@example.org" />
-            </label>
-            <label class="field">
-              <span>ORCID</span>
-              <input id="orcid" type="text" placeholder="0000-0002-1825-0097" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Description</span>
-            <input id="description" type="text" placeholder="Short one-line summary of the project" />
-          </label>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Type &amp; packages</legend>
-          <label class="toggle">
-            <input id="spatial" type="checkbox" checked />
-            <span class="switch"></span>
-            <span class="toggle-label">Spatial project <small>adds <code>sf</code> / <code>terra</code> + CRS config</small></span>
-          </label>
-
-          <div class="field pkg-field">
-            <span>Core packages <small class="hint">tidyverse-first, with vroom for fast file I/O</small></span>
-            <div id="pkgGrid" class="pkg-grid"></div>
-          </div>
-        </fieldset>
-
-        <fieldset class="fs" id="crsFs">
-          <legend>Coordinate systems</legend>
-          <div class="field-row">
-            <label class="field">
-              <span>Projected CRS (EPSG)</span>
-              <input id="crsProj" type="text" value="5070" />
-              <small class="hint">5070 = Albers Equal-Area, CONUS</small>
-            </label>
-            <label class="field">
-              <span>Geographic CRS (EPSG)</span>
-              <input id="crsGeo" type="text" value="4326" />
-              <small class="hint">4326 = WGS 84</small>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Reproducibility &amp; tooling</legend>
-          <div class="field-row">
-            <label class="field">
-              <span>Random seed</span>
-              <input id="seed" type="number" value="42" />
-            </label>
-            <label class="field">
-              <span>Min R version</span>
-              <input id="rversion" type="text" value="4.3" />
-            </label>
-          </div>
-          <label class="field">
-            <span>Numbering style</span>
-            <select id="numbering">
-              <option value="padded">01_, 02_, 03_ — zero-padded (default)</option>
-              <option value="plain">1_, 2_, 3_ — plain integer</option>
-              <option value="alpha">a_, b_, c_ — lowercase alpha</option>
-              <option value="upper">A_, B_, C_ — uppercase alpha</option>
-              <option value="none">No prefix</option>
-            </select>
-            <small class="hint">Prefix applied to folder names and script filenames</small>
-          </label>
-          <div class="field-row">
-            <label class="field">
-              <span>License</span>
-              <select id="license">
-                <option value="MIT">MIT</option>
-                <option value="Apache-2.0">Apache-2.0</option>
-                <option value="GPL-3.0">GPL-3.0</option>
-                <option value="CC-BY-4.0">CC-BY-4.0</option>
-                <option value="none">None</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Pipeline runner</span>
-              <select id="runner">
-                <option value="make">Makefile (make all)</option>
-                <option value="runr">run.R (single script)</option>
-                <option value="both">Both</option>
-              </select>
-            </label>
-          </div>
-
-          <label class="field" id="quartoFmtField">
-            <span>Quarto output format</span>
-            <select id="quartoFmt">
-              <option value="html">HTML</option>
-              <option value="pdf">PDF</option>
-              <option value="both">HTML + PDF</option>
-              <option value="docx">Word (docx)</option>
-            </select>
-            <small class="hint">Format block written into the report <code>.qmd</code></small>
-          </label>
-
-          <div class="chk-grid">
-            <label class="toggle compact">
-              <input id="useRenv" type="checkbox" checked />
-              <span class="switch"></span>
-              <span class="toggle-label">renv <small>pinned package versions</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useUvr" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">uvr <small>fast R package manager; replaces renv</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useQuarto" type="checkbox" checked />
-              <span class="switch"></span>
-              <span class="toggle-label">Quarto report <small>05_report_data.qmd</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useGithub" type="checkbox" checked />
-              <span class="switch"></span>
-              <span class="toggle-label">Git + CI <small>.gitignore + GitHub Action</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useRprofile" type="checkbox" checked />
-              <span class="switch"></span>
-              <span class="toggle-label">.Rprofile + .Renviron <small>sane session defaults</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useTargets" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">targets pipeline <small>_targets.R DAG + caching (recommended)</small></span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Extras</legend>
-          <div class="chk-grid">
-            <label class="toggle compact">
-              <input id="useDocker" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Dockerfile <small>containerised, fully reproducible</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useTestthat" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">testthat <small>tests/ skeleton</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useLintr" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">lintr <small>.lintr + .editorconfig</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useAir" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">air <small>air.toml formatter + CI format check</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useAirPersistentLineBreaks" type="checkbox" checked />
-              <span class="switch"></span>
-              <span class="toggle-label">Persistent line breaks <small>air.toml: keep manual line breaks when formatting</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="usePrecommit" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">pre-commit <small>hooks on every commit</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useCitation" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">CITATION.cff <small>make the work citable</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useDataDict" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Data dictionary <small>template + raw-data README</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useContributing" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Community docs <small>CONTRIBUTING + Code of Conduct</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useZenodo" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Zenodo archive <small>.zenodo.json for a citable DOI</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useSessionInfo" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Session log <small>capture sessionInfo() on each run</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useDevcontainer" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">Dev Container <small>one-click VS Code / Codespaces env</small></span>
-            </label>
-            <label class="toggle compact">
-              <input id="useGhTemplates" type="checkbox" />
-              <span class="switch"></span>
-              <span class="toggle-label">GitHub templates <small>issue forms, PR template, Dependabot</small></span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Additional packages</legend>
-          <p class="hint">Any other CRAN/GitHub packages to <code>library()</code> in config.R (and install via renv/Docker).</p>
+        </details>
+        <details class="sec" data-sec="packages" open>
+          <summary><h3>Packages</h3><span class="sec-sum" id="sum-packages"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="type"></div>
+          <div class="row" id="crsFs"><label class="field"><span>Projected CRS (EPSG)</span>
+            <input id="crsProj" type="text" value="5070" /><small>5070 is Albers Equal Area, CONUS</small></label><label class="field"><span>Geographic CRS (EPSG)</span>
+            <input id="crsGeo" type="text" value="4326" /><small>4326 is WGS 84</small></label></div>
+          <div id="pkgGrid" class="pkg-grid" role="group" aria-label="Packages"></div>
+          <p class="sub">Anything else from CRAN</p>
           <div id="customPkgList" class="custom-list"></div>
-          <button type="button" id="addPkgBtn" class="btn btn-ghost btn-sm add-row-btn">+ Add package</button>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Custom config variables</legend>
-          <p class="hint">Extra constants appended to config.R under <code># Custom ----</code>.</p>
-          <div id="customVarList" class="custom-list"></div>
-          <button type="button" id="addVarBtn" class="btn btn-ghost btn-sm add-row-btn">+ Add variable</button>
-        </fieldset>
-
-        <fieldset class="fs">
-          <legend>Custom folders</legend>
-          <p class="hint">Additional directories created in the project root (e.g. <code>04_docs/notes</code>).</p>
-          <div id="customFolderList" class="custom-list"></div>
-          <button type="button" id="addFolderBtn" class="btn btn-ghost btn-sm add-row-btn">+ Add folder</button>
-        </fieldset>
-
-        <div class="form-actions">
-          <button id="downloadBtn" type="button" class="btn btn-primary btn-lg btn-block" aria-label="Download project zip">
-            <span class="btn-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span><span class="btn-text">Download<span class="hidden-narrow"> <span id="dlName">project</span><span class="file-ext">.zip</span></span></span>
-          </button>
-          <div class="action-row">
-            <button id="resetBtn" type="button" class="btn btn-ghost btn-sm">Reset</button>
-            <span id="fileCount" class="file-count"></span>
+          <button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button>
           </div>
-          <p id="formError" class="form-error" role="alert"></p>
-        </div>
-      </form>
+        </details>
+        <details class="sec" data-sec="pipeline" open>
+          <summary><h3>Pipeline</h3><span class="sec-sum" id="sum-pipeline"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="pipeline"></div>
+          <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field" id="quartoFmtField"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label></div>
+          <div class="row"><label class="field"><span>File numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select></label><label class="field"><span>Random seed</span>
+            <input id="seed" type="number" value="42" /></label></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="env">
+          <summary><h3>Environment</h3><span class="sec-sum" id="sum-env"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="env"></div>
+          <div class="row"><label class="field"><span>Minimum R version</span>
+            <input id="rversion" type="text" value="4.3" /></label></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="github" open>
+          <summary><h3>GitHub</h3><span class="sec-sum" id="sum-github"></span></summary>
+          <div class="sec-body">
+          <label class="field"><span>Username or organization</span>
+            <input id="ghOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" /><small>Adds CI and Codespaces badges to the README.</small></label>
+          <div data-toggles="github"></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="quality">
+          <summary><h3>Code quality</h3><span class="sec-sum" id="sum-quality"></span></summary>
+          <div class="sec-body">
+          <div data-toggles="quality"></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="sharing">
+          <summary><h3>License and citation</h3><span class="sec-sum" id="sum-sharing"></span></summary>
+          <div class="sec-body">
+          <label class="field"><span>License</span><select id="license"><option value="MIT">MIT</option><option value="Apache-2.0">Apache-2.0</option><option value="GPL-3.0">GPL-3.0</option><option value="CC-BY-4.0">CC-BY-4.0</option><option value="none">None</option></select></label>
+          <div data-toggles="sharing"></div>
+          </div>
+        </details>
+        <details class="sec" data-sec="custom">
+          <summary><h3>Custom variables and folders</h3><span class="sec-sum" id="sum-custom"></span></summary>
+          <div class="sec-body">
+          <p class="sub">Constants added to the end of <code>R/config.R</code></p>
+          <div id="customVarList" class="custom-list"></div>
+          <button type="button" id="addVarBtn" class="btn btn-sm">Add variable</button>
+          <p class="sub">Extra folders in the project root</p>
+          <div id="customFolderList" class="custom-list"></div>
+          <button type="button" id="addFolderBtn" class="btn btn-sm">Add folder</button>
+          </div>
+        </details>
+    </form>
 
-      <!-- ── preview ──────────────────────────────────────── -->
-      <section class="panel preview-panel">
-        <div class="preview-head">
-          <h2 class="panel-title">2 · Preview</h2>
-          <button id="copyBtn" type="button" class="copy-btn" title="Copy current pane"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</button>
+    <section id="preview" class="preview" aria-label="Project preview">
+      <div class="files">
+        <nav id="fileTree" class="tree" aria-label="Project files"></nav>
+        <div class="viewer">
+          <div class="viewer-head"><span id="filePath"></span><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div>
+          <pre id="fileView" aria-label="File contents"></pre>
         </div>
-        <div class="tabs" role="tablist">
-          <button class="tab is-active" data-tab="tree" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Files</button>
-          <button class="tab" data-tab="config" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> config.R</button>
-          <button class="tab" data-tab="readme" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> README.md</button>
-          <button id="scriptTab" class="tab" data-tab="script" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6"/><path d="M10 2v6.5L4.8 17.4A1 1 0 0 0 5.66 19h12.68a1 1 0 0 0 .86-1.6L14 8.5V2"/><path d="M7 15h10"/></svg> <span class="tab-label">02_clean_data.R</span></button>
-          <button class="tab" data-tab="pipeline" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Pipeline</button>
-          <button class="tab" data-tab="container" role="tab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.3-.9.9-.9 1.5v6.6c0 .5.4 1.1.8 1.4l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-.9.9-1.5z"/><path d="M10 21.9V14L2.1 9.1"/><path d="M10 14l11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg> Container/CI</button>
-        </div>
-        <div class="tabpane is-active" data-pane="tree">
-          <pre id="treeView" class="codeblock tree"></pre>
-        </div>
-        <div class="tabpane" data-pane="config">
-          <pre id="configView" class="codeblock"></pre>
-        </div>
-        <div class="tabpane" data-pane="readme">
-          <pre id="readmeView" class="codeblock"></pre>
-        </div>
-        <div class="tabpane" data-pane="script">
-          <pre id="scriptView" class="codeblock"></pre>
-        </div>
-        <div class="tabpane" data-pane="pipeline">
-          <pre id="pipelineView" class="codeblock"></pre>
-        </div>
-        <div class="tabpane" data-pane="container">
-          <pre id="containerView" class="codeblock"></pre>
-        </div>
-      </section>
-    </div>
+      </div>
+      <div class="ship">
+        <p id="formError" role="alert"></p>
+        <a id="fileCount" class="count" href="#preview">Files</a>
+        <button id="downloadBtn" type="button" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Download<span class="wide"> zip</span></span></button>
+        <button id="ghOpenBtn" type="button" class="btn btn-primary"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Create <span class="wide">GitHub </span>repo</span></button>
+      </div>
+    </section>
   </main>
 
-  <section id="workflow" class="workflow">
-    <h2 class="section-title">A pipeline you can actually reproduce</h2>
-    <p class="section-sub">Every project follows the same numbered flow — raw → clean → model → visualize → report.</p>
-    <div class="flow">
-      <div class="flow-step"><span class="flow-n">01</span><h3>Download</h3><p>Pull raw data into <code>01_data/raw_data/</code> — never edited by hand.</p></div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step"><span class="flow-n">02</span><h3>Clean</h3><p>Transform &amp; tidy into <code>01_data/clean_data/</code>.</p></div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step"><span class="flow-n">03</span><h3>Model</h3><p>Analyse; save results to <code>03_outputs/tables/</code>.</p></div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step"><span class="flow-n">04</span><h3>Visualize</h3><p>Maps &amp; figures to <code>03_outputs/figures/</code>.</p></div>
-      <div class="flow-arrow">→</div>
-      <div class="flow-step"><span class="flow-n">05</span><h3>Report</h3><p>One Quarto doc ties it all together.</p></div>
-    </div>
+  <section id="order" class="band">
+    <h2>Every project runs in the same order</h2>
+    <ol class="steps" id="steps"></ol>
+  </section>
 
-    <div class="features">
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span><h3>here::here() paths</h3><p>Robust relative paths that work no matter where a script is run from.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><h3>renv lockfile</h3><p>Pin every package version so collaborators get the exact same environment.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.3-.9.9-.9 1.5v6.6c0 .5.4 1.1.8 1.4l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-.9.9-1.5z"/><path d="M10 21.9V14L2.1 9.1"/><path d="M10 14l11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/></svg></span><h3>Docker option</h3><p>Pin the whole OS + R version with a rocker-based image for total reproducibility.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.2" fill="currentColor" stroke="none"/></svg></span><h3>Seeded</h3><p><code>set.seed()</code> wired into config so stochastic steps are deterministic.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span><h3>Fast, tidy I/O</h3><p>Tidyverse-first, with <code>vroom</code> for fast reads/writes of delimited data.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span><h3>testthat + lint</h3><p>Optional test scaffold and an air/lintr config to keep code clean.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></span><h3>targets DAG</h3><p>Optional <code>_targets.R</code> pipeline that skips steps whose inputs haven't changed.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M2 13h20"/><path d="M9 13v2"/><path d="M15 13v2"/></svg></span><h3>Dev Containers</h3><p>One-click, fully pinned VS Code / GitHub Codespaces environment.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span><h3>Save &amp; share setups</h3><p>Your builder configuration autosaves, and can be exported or shared as a link.</p></div>
-      <div class="feature"><span class="feat-ic"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.44 7.5h-1.06a1.06 1.06 0 0 1-1-1.41 2.5 2.5 0 1 0-4.76 0 1.06 1.06 0 0 1-1 1.41H9.5a1 1 0 0 0-1 1v2.62a1.06 1.06 0 0 1-1.41 1 2.5 2.5 0 1 0 0 4.76 1.06 1.06 0 0 1 1.41 1v2.06a1 1 0 0 0 1 1h2.62a1.06 1.06 0 0 0 1-1.41 2.5 2.5 0 1 1 4.76 0 1.06 1.06 0 0 0 1 1.41h1.06a1 1 0 0 0 1-1V8.5a1 1 0 0 0-1-1z"/></svg></span><h3>Fully customizable</h3><p>Custom packages, config variables, and folders — add anything the catalogue doesn't cover.</p></div>
-    </div>
-
-    <div class="next-card">
-      <h3>After you download</h3>
-      <ol>
-        <li>Unzip into your projects folder.</li>
-        <li>Open <code><span class="nx-slug">project</span>.Rproj</code> in RStudio.</li>
-        <li id="renvStep">Run <code>renv::restore()</code> to install pinned packages.</li>
-        <li id="startStep">Start with <code>02_scripts/01_download_data.R</code> and work through the files in order.</li>
-      </ol>
+  <section id="faq" class="band faq">
+    <h2>Questions</h2>
+    <div>
+      <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
+      <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
+      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else.</p></details>
+      <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
+      <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. The starter scripts are mostly commented out, so the first run mainly tests that the environment installs.</p></details>
     </div>
   </section>
 
-  <section id="options" class="workflow">
-    <h2 class="section-title">Every option, at a glance</h2>
-    <p class="section-sub">A true one-stop shop — toggle any combination on or off, the preview and download update live.</p>
-
-    <div class="opt-groups">
-      <div class="opt-group">
-        <h3>Identity &amp; type</h3>
-        <table class="opt-table">
-          <tr><td>Project name / author / email / ORCID / description</td><td>Fill config.R, README, CITATION.cff, LICENSE, Zenodo metadata</td></tr>
-          <tr><td>Spatial project</td><td>Adds <code>sf</code>/<code>terra</code>/<code>leaflet</code> + CRS config</td></tr>
-          <tr><td>Core packages</td><td>18+ catalogue packages incl. <code>tidyverse</code>, <code>vroom</code>, <code>arrow</code>, <code>DBI</code>, <code>googledrive</code>, <code>gt</code>, <code>plotly</code>, <code>patchwork</code>, <code>cowplot</code></td></tr>
-          <tr><td>Additional packages</td><td>Any CRAN/GitHub package not in the catalogue</td></tr>
-        </table>
-      </div>
-      <div class="opt-group">
-        <h3>Reproducibility &amp; tooling</h3>
-        <table class="opt-table">
-          <tr><td>Random seed / min R version</td><td><code>set.seed()</code> + version badge &amp; requirements</td></tr>
-          <tr><td>Numbering style</td><td>Padded / plain / alpha / upper / none prefixes on folders &amp; scripts</td></tr>
-          <tr><td>License</td><td>MIT, Apache-2.0, GPL-3.0, CC-BY-4.0, or none</td></tr>
-          <tr><td>Pipeline runner</td><td>Makefile, <code>run.R</code>, or both</td></tr>
-          <tr><td>targets pipeline</td><td><code>_targets.R</code> DAG with caching — skips unchanged steps</td></tr>
-          <tr><td>renv</td><td>Pinned, restorable package versions</td></tr>
-          <tr><td>uvr</td><td><code>uvr.toml</code> + <code>uvr.lock</code> via <code>uvr sync</code>; replaces renv</td></tr>
-          <tr><td>Quarto report</td><td>Numbered <code>.qmd</code> report in HTML/PDF/Word</td></tr>
-          <tr><td>Git + CI</td><td><code>.gitignore</code> + GitHub Actions pipeline run on every push</td></tr>
-          <tr><td>.Rprofile + .Renviron</td><td>Sane session defaults + environment variable template</td></tr>
-        </table>
-      </div>
-      <div class="opt-group">
-        <h3>Extras</h3>
-        <table class="opt-table">
-          <tr><td>Dockerfile</td><td>Pinned rocker image, spatial system libs when needed</td></tr>
-          <tr><td>Dev Container</td><td>One-click VS Code / Codespaces environment</td></tr>
-          <tr><td>testthat</td><td><code>tests/</code> skeleton wired into Makefile / CI</td></tr>
-          <tr><td>lintr</td><td><code>.lintr</code> + <code>.editorconfig</code></td></tr>
-          <tr><td>air</td><td><code>air.toml</code>, <code>make style</code>, CI format check</td></tr>
-          <tr><td>pre-commit</td><td>Git hooks that lint &amp; format before every commit</td></tr>
-          <tr><td>GitHub templates</td><td>Issue forms, PR template, Dependabot</td></tr>
-          <tr><td>CITATION.cff</td><td>Machine-readable citation metadata</td></tr>
-          <tr><td>Zenodo archive</td><td><code>.zenodo.json</code> for an archival DOI</td></tr>
-          <tr><td>Data dictionary</td><td>Template CSV + a README for <code>01_data/</code></td></tr>
-          <tr><td>Community docs</td><td>CONTRIBUTING.md + Code of Conduct</td></tr>
-          <tr><td>Session log</td><td>Capture <code>sessionInfo()</code> on every run</td></tr>
-          <tr><td>Custom config variables / folders</td><td>Anything the template doesn't already cover</td></tr>
-        </table>
-      </div>
-      <div class="opt-group">
-        <h3>Save, export &amp; share</h3>
-        <table class="opt-table">
-          <tr><td>Autosave</td><td>Your setup persists in this browser between visits</td></tr>
-          <tr><td>Copy link</td><td>Share a URL that reopens the builder with your exact setup</td></tr>
-          <tr><td>Export / Import JSON</td><td>Save a setup to reuse across future projects</td></tr>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section id="faq" class="workflow">
-    <h2 class="section-title">FAQ</h2>
-    <div class="opt-groups">
-      <div class="opt-group">
-        <h3>Which packages handle reading and writing data?</h3>
-        <p class="section-sub" style="margin:0">The core set is tidyverse-first. <code>vroom</code> is included for fast, tidy reading and writing of delimited files (it returns a tibble and plays nicely with dplyr), and <code>conflicted</code> can be toggled on to make any ambiguous function calls explicit.</p>
-      </div>
-      <div class="opt-group">
-        <h3>Makefile, run.R, or targets — which do I need?</h3>
-        <p class="section-sub" style="margin:0"><code>make all</code> and <code>Rscript run.R</code> always re-run every step. <code>targets::tar_make()</code> builds a dependency graph and only reruns steps whose inputs changed — pick it for anything beyond a quick script.</p>
-      </div>
-      <div class="opt-group">
-        <h3>renv, Docker, or Dev Containers?</h3>
-        <p class="section-sub" style="margin:0">They stack, not compete: renv pins <em>R packages</em>, Docker pins the <em>OS + R version</em> too, and a Dev Container wraps Docker with a ready-to-code VS Code/Codespaces setup. Use whichever matches how much environment drift you're worried about.</p>
-      </div>
-      <div class="opt-group">
-        <h3>Is anything ever uploaded?</h3>
-        <p class="section-sub" style="margin:0">No. The whole builder — form, preview, zip generation — runs client-side in your browser with JSZip. Export/share features write to your clipboard, disk, or the URL bar only.</p>
-      </div>
-    </div>
-  </section>
-
-  <footer class="footer">
-    <p>Built for reproducible research. Everything runs locally in your browser — your inputs never leave this page.</p>
-    <p class="muted">Template: <a href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener">noahweidig/r-proj-template</a> · <a href="https://github.com/noahweidig/r-proj-template/issues" target="_blank" rel="noopener">Issues</a> · <a href="https://github.com/noahweidig/r-proj-template/blob/main/LICENSE" target="_blank" rel="noopener">License</a></p>
+  <footer>
+    <a href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener">Source</a>
+    <a href="https://github.com/noahweidig/r-proj-template/issues" target="_blank" rel="noopener">Report a problem</a>
+    <a href="https://github.com/noahweidig/r-proj-template/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
   </footer>
 
-  <script src="app.js" defer></script>
+  <dialog id="ghDialog" aria-labelledby="ghTitle">
+    <div class="dlg-head"><h2 id="ghTitle">Create a GitHub repository</h2><button type="button" id="ghClose" class="icon-btn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+
+    <div id="ghSetup">
+      <div class="row">
+        <label class="field"><span>Owner</span>
+            <input id="ghDlgOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" list="ghOwners" /></label>
+        <label class="field"><span>Repository name</span>
+            <input id="ghName" type="text" autocapitalize="none" spellcheck="false" /></label>
+      </div>
+      <datalist id="ghOwners"></datalist>
+      <p id="ghNameMsg" class="msg" aria-live="polite"></p>
+      <div class="seg" role="radiogroup" aria-label="Visibility">
+        <label><input type="radio" name="ghVis" value="private" checked /><span>Private</span></label>
+        <label><input type="radio" name="ghVis" value="public" /><span>Public</span></label>
+      </div>
+      <label class="field"><span>Topics</span>
+            <input id="ghTopics" type="text" autocapitalize="none" spellcheck="false" /><small>Separate with commas.</small></label>
+      <label class="opt"><span><b>Template repository</b><small>Others can start new repositories from it</small></span><input id="ghTemplate" type="checkbox" /></label>
+      <p id="ghCiNote" class="note" hidden>Git and CI are off, so this repository would have no .gitignore or workflow. <button type="button" id="ghCiOn" class="linkish">Turn them on</button></p>
+
+      <div class="tabs" role="tablist" aria-label="How to push">
+        <button type="button" role="tab" id="tabWeb" aria-controls="paneWeb" aria-selected="true">Push from this page</button>
+        <button type="button" role="tab" id="tabCli" aria-controls="paneCli" aria-selected="false" tabindex="-1">Use the GitHub CLI</button>
+      </div>
+
+      <div id="paneWeb" role="tabpanel" aria-labelledby="tabWeb">
+        <div id="ghAuth">
+          <p>GitHub needs an access token to create a repository for you. <a id="ghTokenLink" target="_blank" rel="noopener">Create one on GitHub</a> with the scopes already ticked, set it to expire in 7 days, and paste it here.</p>
+          <form id="ghAuthForm" class="join">
+            <input id="ghToken" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false" aria-label="Access token" />
+            <button id="ghConnect" class="btn">Connect</button>
+          </form>
+          <small>Kept in this tab's memory and sent only to api.github.com. Fine-grained tokens also work with Administration, Contents and Workflows set to write.</small>
+        </div>
+        <div id="ghUser" class="who" hidden><img id="ghAvatar" alt="" width="32" height="32" /><span>Connected as <b id="ghLogin"></b></span><button type="button" id="ghDisconnect" class="linkish">Disconnect</button></div>
+        <p id="ghError" class="msg bad" role="alert"></p>
+        <button type="button" id="ghPush" class="btn btn-primary btn-block" disabled>Create repository</button>
+        <ol id="ghProgress" class="progress" aria-live="polite"></ol>
+      </div>
+
+      <div id="paneCli" role="tabpanel" aria-labelledby="tabCli" hidden>
+        <p>No token needed if you already use <a href="https://cli.github.com" target="_blank" rel="noopener"><code>gh</code></a>. Download the zip, then run this in the same folder.</p>
+        <pre id="ghCli" class="cli"></pre>
+        <div class="tools"><button type="button" id="ghCliZip" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download zip</button><button type="button" id="ghCliCopy" class="btn btn-primary"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy commands</button></div>
+      </div>
+    </div>
+
+    <div id="ghDone" class="done" hidden>
+      <p class="done-title"><span id="ghDoneName"></span> is on GitHub</p>
+      <p id="ghDoneNote"></p>
+      <div class="tools"><a id="ghDoneRepo" class="btn btn-primary" target="_blank" rel="noopener">Open repository</a><a id="ghDoneActions" class="btn" target="_blank" rel="noopener">Watch the CI run</a><a id="ghDoneSpace" class="btn" target="_blank" rel="noopener">Open in Codespaces</a></div>
+      <p class="sub">Clone it</p>
+      <pre id="ghClone" class="cli"></pre>
+      <p>Finished with the token? <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">Revoke it on GitHub</a>.</p>
+    </div>
+  </dialog>
 </body>
 </html>
