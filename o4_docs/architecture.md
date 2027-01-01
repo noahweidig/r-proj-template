@@ -15,7 +15,7 @@ covers a fixed, spatial-leaning setup.
 A static, build-step-free site — plain HTML/CSS/JS — that mirrors `setup.R` but
 exposes far more toggles and builds the project as a zip in the browser with
 [JSZip](https://stuk.github.io/jszip/). Nothing is uploaded unless the user
-pushes to GitHub.
+pushes to GitHub or saves a setup to an account.
 
 ```
 site/
@@ -23,6 +23,7 @@ site/
 ├── style.css    # all styling (light/dark themes via CSS variables)
 ├── app.js       # the generator: PACKAGES catalogue, PRESETS, gen* functions
 ├── github.js    # creates a repository and pushes through api.github.com
+├── account.js   # sign-in, saved projects, account deletion (the #projects view)
 ├── callback.*   # where GitHub returns after login; hands the code to the builder
 ├── theme.js     # sets the theme before first paint
 └── vendor/      # JSZip + FileSaver (client-side zipping/download)
@@ -59,8 +60,23 @@ inline scripts and `style=""` attributes will not work.
 `github.js` opens GitHub in a popup (OAuth with PKCE and `state`). `callback.js`
 sends the result back over a `BroadcastChannel`. `neon/ghlogin.mjs`, a Neon
 Function, swaps the code for a token because GitHub requires the client secret
-there. It uses no database and stores nothing. With `OAUTH` unset in
+there. This route (`POST /`) stores nothing. With `OAUTH` unset in
 `github.js`, only the access-token form shows.
+
+### Accounts and saved projects
+
+The same function has the account routes, listed at the top of
+`neon/ghlogin.mjs`. Tables are in `neon/schema.sql`.
+
+- Signing in requests no GitHub scopes. The function reads the user's ID and
+  login, revokes the GitHub token, and returns its own 30-day session token.
+  Publishing uses a separate login, and its token is never stored.
+- The session token is in `localStorage`, because the function is on another
+  site and browsers block its cookies. Any page on `noahweidig.com` can read it.
+  The database has only its SHA-256 hash.
+- A saved project is the `getFormState()` JSON. `project` in `app.js` links the
+  form to it, and is stored inside the autosave so the two always match.
+- Saving is last-write-wins when a project is open on 2 devices.
 
 ## Generated project shape
 

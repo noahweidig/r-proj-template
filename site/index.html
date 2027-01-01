@@ -24,6 +24,7 @@
   <script src="vendor/FileSaver.min.js" defer></script>
   <script src="app.js" defer></script>
   <script src="github.js" defer></script>
+  <script src="account.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -31,7 +32,8 @@
     <nav aria-label="Main">
       <a class="wide" href="#order">How it runs</a>
       <a class="wide" href="#faq">Questions</a>
-      <a class="icon-btn" href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      <a id="acctLink" class="acct-link" href="#projects"><img id="acctPic" alt="" width="26" height="26" hidden /><span id="acctLinkText">Sign in</span></a>
+      <a class="icon-btn wide" href="https://github.com/noahweidig/r-proj-template" target="_blank" rel="noopener" aria-label="Source on GitHub"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
       <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme"><svg class="ic ti-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </nav>
   </header>
@@ -55,12 +57,14 @@
       <div class="form-head">
         <h2>Configure</h2>
         <div class="tools">
+          <button type="button" id="saveBtn" class="btn btn-sm btn-primary" title="Save this setup to your account">Save</button>
           <button type="button" id="shareLinkBtn" class="btn btn-sm" title="Copy a link that reopens this exact setup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Copy link</button>
           <button type="button" id="exportCfgBtn" class="btn btn-sm" title="Save this setup as JSON">Export</button>
           <button type="button" id="importCfgBtn" class="btn btn-sm" title="Load a setup from JSON">Import</button>
           <button type="button" id="resetBtn" class="btn btn-sm">Reset</button>
           <input type="file" id="importCfgFile" accept="application/json" aria-label="Setup file" hidden />
         </div>
+        <p id="saveStatus" class="msg" aria-live="polite"></p>
       </div>
         <details class="sec" data-sec="project" open>
           <summary><h3>Project</h3><span class="sec-sum" id="sum-project"></span></summary>
@@ -157,6 +161,34 @@
     </section>
   </main>
 
+  <section id="projectsView" class="band account" hidden>
+    <div id="signedOut">
+      <h1>Your projects</h1>
+      <p>Sign in to save setups to your account and reopen them on any computer.</p>
+      <button type="button" id="signInBtn" class="btn btn-primary"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>Sign in with GitHub</button>
+      <small>This shares your GitHub username only. Creating repositories asks for its own permission later.</small>
+    </div>
+    <div id="signedIn" hidden>
+      <div class="form-head">
+        <h1>Your projects</h1>
+        <button type="button" id="newProjectBtn" class="btn btn-primary">New project</button>
+      </div>
+      <div class="list-head">
+        <div class="seg" role="radiogroup" aria-label="Show">
+          <label><input type="radio" name="projTab" value="active" checked /><span id="tabActive">Active</span></label>
+          <label><input type="radio" name="projTab" value="archived" /><span id="tabArchived">Archived</span></label>
+        </div>
+        <input id="projSearch" type="search" placeholder="Search projects" aria-label="Search projects" />
+      </div>
+      <ul id="projList" class="proj-list"></ul>
+      <p id="projEmpty" class="empty"></p>
+      <h2>Account</h2>
+      <div class="who"><img id="acctAvatar" alt="" width="40" height="40" /><span>Signed in as <b id="acctLogin"></b></span></div>
+      <div class="tools"><button type="button" id="signOutBtn" class="btn">Sign out</button><button type="button" id="deleteAcctBtn" class="btn btn-bad">Delete account</button></div>
+    </div>
+    <p id="acctMsg" class="msg" role="alert"></p>
+  </section>
+
   <section id="order" class="band">
     <h2>Every project runs in the same order</h2>
     <ol class="steps" id="steps"></ol>
@@ -167,7 +199,8 @@
     <div>
       <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
       <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
-      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function.</p></details>
+      <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
+      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
       <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
       <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. The starter scripts are mostly commented out, so the first run mainly tests that the environment installs.</p></details>
     </div>
@@ -178,6 +211,17 @@
     <a href="https://github.com/noahweidig/r-proj-template/issues" target="_blank" rel="noopener">Report a problem</a>
     <a href="https://github.com/noahweidig/r-proj-template/blob/main/LICENSE" target="_blank" rel="noopener">MIT license</a>
   </footer>
+
+  <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <form id="deleteForm" class="done" autocomplete="off">
+      <h2 id="deleteTitle">Delete your account?</h2>
+      <p>This deletes <span id="deleteCount"></span> and signs you out everywhere. It can't be undone. Repositories on GitHub are not affected.</p>
+      <label class="field"><span>Type <code id="deleteName"></code> to confirm</span>
+        <input id="deleteInput" type="text" autocapitalize="none" spellcheck="false" /></label>
+      <p id="deleteMsg" class="msg bad" role="alert"></p>
+      <div class="tools"><button id="deleteGo" class="btn btn-bad" disabled>Delete account</button><button type="button" id="deleteCancel" class="btn">Cancel</button></div>
+    </form>
+  </dialog>
 
   <dialog id="ghDialog" aria-labelledby="ghTitle">
     <div class="dlg-head"><h2 id="ghTitle">Create a GitHub repository</h2><button type="button" id="ghClose" class="icon-btn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>

@@ -143,38 +143,47 @@ function checkName() {
 }
 
 /* ── connect ─────────────────────────────────────────────────────────── */
-let login = null; // the login attempt in progress: { state, verifier }
+let login = null; // the login attempt in progress: { state, verifier, done, fail }
 
 const base64url = (bytes) =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const randomText = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 
-async function startLogin() {
-  ghError("");
+/* calls done({ code, verifier }) or fail(message) */
+async function startLogin({ scope, done, fail }) {
   // opened before any await, or the browser blocks it
   const popup = window.open("", "ghLogin", "popup,width=600,height=760");
-  if (!popup) { ghError("Your browser blocked the GitHub window. Allow pop-ups for this page and try again."); return; }
-  const attempt = login = { state: randomText(), verifier: randomText() };
+  if (!popup) { fail("Your browser blocked the GitHub window. Allow pop-ups for this page and try again."); return; }
+  const attempt = login = { state: randomText(), verifier: randomText(), done, fail };
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(attempt.verifier));
   popup.location.href = "https://github.com/login/oauth/authorize?" + new URLSearchParams({
     client_id: OAUTH.clientId,
     redirect_uri: new URL("callback.html", location.href).href,
-    scope: scopesFor(publishOptions()).join(" "),
+    ...(scope ? { scope } : {}),
     state: attempt.state,
     code_challenge: base64url(new Uint8Array(hash)),
     code_challenge_method: "S256",
   });
 }
 
-async function finishLogin(search) {
+function finishLogin(search) {
   const q = new URLSearchParams(search);
   if (!login || q.get("state") !== login.state) return; // another tab's login, or a forged one
-  const { verifier } = login;
+  const { verifier, done, fail } = login;
   login = null;
   if (q.get("error")) {
-    ghError(q.get("error") === "access_denied" ? "GitHub login was cancelled." : q.get("error_description") || "GitHub login failed.");
+    fail(q.get("error") === "access_denied" ? "GitHub login was cancelled." : q.get("error_description") || "GitHub login failed.");
     return;
   }
+  done({ code: q.get("code"), verifier });
+}
+
+function loginToPublish() {
+  ghError("");
+  void startLogin({ scope: scopesFor(publishOptions()).join(" "), done: exchangeToken, fail: ghError });
+}
+
+async function exchangeToken(grant) {
   const btn = $("#ghLoginBtn");
   btn.disabled = true;
   try {
@@ -182,7 +191,7 @@ async function finishLogin(search) {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: q.get("code"), verifier }),
+      body: JSON.stringify(grant),
     });
     const { token } = await res.json();
     if (!token) throw new Error("no token");
@@ -394,8 +403,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (OAUTH.clientId && OAUTH.exchange) {
     $("#ghLoginBox").hidden = false;
     $("#ghTokenBox").open = false;
-    $("#ghLoginBtn").addEventListener("click", () => void startLogin());
-    new BroadcastChannel("gh-login").onmessage = (e) => void finishLogin(e.data);
+    $("#ghLoginBtn").addEventListener("click", loginToPublish);
+    new BroadcastChannel("gh-login").onmessage = (e) => finishLogin(e.data);
   }
   $("#ghAuthForm").addEventListener("submit", (e) => { e.preventDefault(); void connect($("#ghToken").value.trim()); });
   $("#ghDisconnect").addEventListener("click", disconnect);
