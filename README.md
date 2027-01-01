@@ -25,7 +25,11 @@ preview. Then either:
   only to `api.github.com`. Prefer no token? The same dialog writes the
   equivalent `gh` commands.
 
-Your setup autosaves in the browser, and can be exported to JSON, imported
+Sign in with GitHub to save setups to an account, reopen them on another
+computer, and duplicate, archive or delete them. You can delete the account and
+everything in it at any time. Signing in is optional.
+
+Your setup also autosaves in the browser, and can be exported to JSON, imported
 back in, or shared as a link so a whole team starts from the same
 configuration.
 

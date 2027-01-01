@@ -283,8 +283,13 @@ function applyFormState(state) {
   (state.customPkgs || []).forEach((p) => addPkgRow(p.name, p.comment));
 }
 
+/* the account project this form belongs to: { id, saved: form state as last saved } */
+let project = null;
+const setProject = (p) => { project = p; };
+
+/* stored together, so a form is never matched with another tab's project */
 function saveState(state) {
-  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(project ? { ...state, project } : state)); } catch { /* storage unavailable */ }
 }
 
 function loadSavedState() {
@@ -1745,6 +1750,7 @@ function refreshPreview({ reveal = false } = {}) {
   renderSteps(c);
   drawRidges(Number(c.seed) || 0);
   saveState(getFormState());
+  document.dispatchEvent(new Event("setup-change"));
 }
 
 function renderSummaries(c) {
@@ -1842,6 +1848,15 @@ function applyPreset(name) {
   refreshPreview();
 }
 
+function resetForm() {
+  $("#cfgForm").reset();
+  syncSpatialPackages();
+  markPreset(null);
+  ["#customVarList", "#customFolderList", "#customPkgList"].forEach((id) => { $(id).innerHTML = ""; });
+  showError("");
+  project = null;
+}
+
 /* ── small UI pieces ─────────────────────────────────────────────────── */
 function flash(btn, text) {
   if (btn.dataset.busy) return;
@@ -1905,6 +1920,7 @@ function initPersistence() {
     if (!file) return;
     try {
       applyFormState(JSON.parse(await file.text()));
+      project = null;
       markPreset(null);
       showError("");
       refreshPreview();
@@ -1925,8 +1941,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // restore a previous setup: a share link wins over the autosave
   const hashMatch = location.hash.match(/cfg=([^&]+)/);
-  const restored = (hashMatch && decodeStateFromUrl(hashMatch[1])) || loadSavedState();
+  const shared = hashMatch && decodeStateFromUrl(hashMatch[1]);
+  const restored = shared || loadSavedState();
   if (restored) applyFormState(restored);
+  if (!shared) project = restored?.project ?? null;
   if (hashMatch) history.replaceState(null, "", location.pathname); // later edits live in the autosave
 
   const form = $("#cfgForm");
@@ -1946,11 +1964,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#downloadBtn").addEventListener("click", downloadZip);
   $("#resetBtn").addEventListener("click", () => {
     if (!confirm("Clear this setup and start over?")) return;
-    form.reset();
-    syncSpatialPackages();
-    markPreset(null);
-    ["#customVarList", "#customFolderList", "#customPkgList"].forEach((id) => { $(id).innerHTML = ""; });
-    showError("");
+    resetForm();
     refreshPreview();
   });
   $$(".preset").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));

@@ -1,0 +1,8 @@
+{
+  "name": "r-proj-template-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pg": "^8.16.0"
+  }
+}
