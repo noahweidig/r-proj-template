@@ -14,8 +14,11 @@ and docs, and you can edit any generated file before you download it.
 Open the [site](https://noahweidig.github.io/r-proj-template/), fill in a few
 fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
 Docker/Dev Container toggles), and browse every generated file in the live
-preview. Add, rename and reorder the pipeline steps, edit any file by hand, or
-leave files out. Undo covers all of it. Then either:
+preview, which opens the file a setting changes and marks the changed lines. Add,
+rename, describe and reorder the pipeline steps, edit any file by hand, add your
+own files, or leave files out. Undo covers all of it. Starter scripts can be
+commented-out templates, headings only, or a working example that runs end to
+end. The page also lists settings that would fail later. Then either:
 
 - **Download zip**: built in your browser, nothing is uploaded.
 - **Create GitHub repo**: creates the repository (personal or organization) and

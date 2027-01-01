@@ -89,6 +89,11 @@
           <div class="row"><label class="field"><span>Email</span>
             <input id="email" type="email" placeholder="jane@example.org" /></label><label class="field"><span>ORCID</span>
             <input id="orcid" type="text" placeholder="0000-0002-1825-0097" /></label></div>
+          <div class="group" data-find="co-authors contributors people">
+            <p class="sub">Co-authors</p>
+            <div id="coauthorList" class="custom-list"></div>
+            <button type="button" id="addAuthorBtn" class="btn btn-sm">Add co-author</button>
+          </div>
           </div>
         </details>
         <details class="sec" data-sec="packages" open>
@@ -99,11 +104,12 @@
             <input id="crsProj" type="text" value="5070" /><small>5070 is Albers Equal Area, CONUS</small></label><label class="field"><span>Geographic CRS (EPSG)</span>
             <input id="crsGeo" type="text" value="4326" /><small>4326 is WGS 84</small></label></div>
           <div id="pkgGrid" class="pkg-grid" role="group" aria-label="Packages"></div>
-          <div class="group" data-find="custom other cran">
-            <p class="sub">Anything else from CRAN</p>
+          <div class="group" data-find="custom other cran github">
+            <div><p class="sub">Other packages</p><small>A CRAN name, or <code>owner/repo</code> for GitHub. You can paste a list or your <code>library()</code> lines.</small></div>
             <div id="customPkgList" class="custom-list"></div>
             <button type="button" id="addPkgBtn" class="btn btn-sm">Add package</button>
           </div>
+          <div data-toggles="load"></div>
           </div>
         </details>
         <details class="sec" data-sec="pipeline" open>
@@ -115,6 +121,7 @@
             <button type="button" id="addStepBtn" class="btn btn-sm">Add step</button>
           </div>
           <div class="row"><label class="field"><span>Runner</span><select id="runner"><option value="make">Makefile</option><option value="runr">run.R</option><option value="both">Both</option></select></label><label class="field"><span>Numbering</span><select id="numbering"><option value="padded">01_ 02_ 03_</option><option value="plain">1_ 2_ 3_</option><option value="alpha">a_ b_ c_</option><option value="upper">A_ B_ C_</option><option value="none">No prefix</option></select><small>For scripts and folders</small></label></div>
+          <div class="row"><label class="field"><span>Starter code</span><select id="starter"><option value="template">Commented-out templates</option><option value="example">Working example</option><option value="blank">Headings only</option></select><small>The example runs on data that ships with R or sf</small></label><label class="field"><span>Script headers</span><select id="scriptHeader"><option value="full">Full block</option><option value="short">One line</option><option value="none">None</option></select></label></div>
           <div data-toggles="pipeline"></div>
           <div class="row"><label class="field"><span>Random seed</span>
             <input id="seed" type="number" value="42" /></label></div>
@@ -158,6 +165,8 @@
             <input id="ghOwner" type="text" placeholder="octocat" autocapitalize="none" spellcheck="false" /><small>Adds CI and Codespaces badges to the README.</small></label>
           <div data-toggles="github"></div>
           <div class="row" id="ciFields"><label class="field"><span>CI systems</span><select id="ciOs"><option value="ubuntu">Ubuntu</option><option value="mac">Ubuntu and macOS</option><option value="all">Ubuntu, macOS and Windows</option></select></label><label class="field"><span>CI R version</span><select id="ciR"><option value="release">Latest</option><option value="min">Minimum version</option><option value="both">Minimum and latest</option></select></label></div>
+          <label class="field" id="ignoreField"><span>Extra .gitignore lines</span>
+            <textarea id="ignoreExtra" rows="3" placeholder="*.tif&#10;/scratch/" autocapitalize="none" spellcheck="false"></textarea></label>
           </div>
         </details>
         <details class="sec" data-sec="quality">
@@ -195,10 +204,22 @@
     </form>
 
     <section id="preview" class="preview" aria-label="Project preview">
+      <div id="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize the preview" aria-valuemin="25" aria-valuemax="65" aria-valuenow="42"></div>
       <div class="files">
-        <nav id="fileTree" class="tree" aria-label="Project files"></nav>
+        <div class="tree-pane">
+          <div class="tree-head">
+            <input id="fileFilter" type="search" placeholder="Filter files" aria-label="Filter files" />
+            <div class="tools"><button id="newFileBtn" type="button" class="btn btn-sm">New file</button><button id="followBtn" type="button" class="btn btn-sm" aria-pressed="true" title="Open the file that a setting changes">Follow</button></div>
+            <form id="newFile" autocomplete="off" hidden>
+              <input id="newFilePath" type="text" placeholder="R/helpers.R" aria-label="Path of the new file" aria-describedby="newFileMsg" autocapitalize="none" spellcheck="false" />
+              <p id="newFileMsg" class="msg bad" role="alert"></p>
+              <div class="tools"><button class="btn btn-sm btn-primary">Create</button><button id="newFileCancel" type="button" class="btn btn-sm">Cancel</button></div>
+            </form>
+          </div>
+          <nav id="fileTree" class="tree" aria-label="Project files"></nav>
+        </div>
         <div class="viewer">
-          <div class="viewer-head"><span id="filePath"></span><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div></div>
+          <div class="viewer-head"><span id="filePath"></span><div class="tools"><button id="wrapBtn" type="button" class="btn btn-sm" aria-pressed="false">Wrap</button><button id="skipBtn" type="button" class="btn btn-sm">Leave out</button><button id="editBtn" type="button" class="btn btn-sm">Edit</button><button id="copyBtn" type="button" class="btn btn-sm"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button><button id="saveFileBtn" type="button" class="btn btn-sm" aria-label="Download this file" title="Download this file"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button></div></div>
           <p id="fileNote" class="file-note" hidden><span id="fileNoteText"></span> <button id="revertBtn" type="button" class="linkish">Revert</button></p>
           <pre id="fileView" aria-label="File contents"></pre>
           <textarea id="fileEdit" aria-label="Edit file contents" spellcheck="false" autocapitalize="none" hidden></textarea>
@@ -207,6 +228,7 @@
       <div class="ship">
         <p id="formError" role="alert"></p>
         <a id="fileCount" class="count" href="#preview">Files</a>
+        <details id="checks" class="menu menu-up" hidden><summary class="btn btn-warn"><span id="checksCount"></span></summary><div id="checksList"></div></details>
         <button id="downloadBtn" type="button" class="btn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Download<span class="wide"> zip</span></span></button>
         <button id="ghOpenBtn" type="button" class="btn btn-primary"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>Create <span class="wide">GitHub </span>repo</span></button>
       </div>
@@ -250,12 +272,12 @@
     <h2>Questions</h2>
     <div>
       <details><summary>Makefile, run.R or targets?</summary><p><code>make all</code> and <code>Rscript run.R</code> rerun every step each time. <code>targets::tar_make()</code> tracks dependencies and reruns only the steps whose inputs changed. Use targets once a step takes more than a few minutes.</p></details>
-      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want. Share links include both.</p></details>
+      <details><summary>Can I change the generated files?</summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Share links include all of these.</p></details>
       <details><summary>renv, Docker or a dev container?</summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
       <details><summary>What does this page send over the network?</summary><p>Building the preview and the zip happens in your browser. The page loads its fonts from Google Fonts. If you choose to create a GitHub repository, your project files go from your browser to the GitHub API, and nowhere else. Logging in with GitHub also sends a one-time login code through a small server function. Saving to an account sends your setup to that same server.</p></details>
-      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
+      <details><summary>What does an account store?</summary><p>Your GitHub user ID and username, and the setups you save, including any author name, email and ORCID you typed in them. Generated files are not stored, except the ones you edited or added by hand. Signing in never gives the server lasting access to your GitHub account. Deleting your account removes all of it from the live database right away.</p></details>
       <details><summary>What happens to my GitHub token?</summary><p>It stays in this tab's memory and is sent only to api.github.com. If you log in with GitHub, a server function gets the token from GitHub and passes it to this tab without storing it. It is never saved, exported or added to share links. Reloading the page or pressing Disconnect drops it. You can revoke it in your GitHub settings as soon as the repository exists.</p></details>
-      <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. The starter scripts are mostly commented out, so the first run mainly tests that the environment installs.</p></details>
+      <details><summary>Will the first GitHub Actions run work?</summary><p>The workflow installs the packages you picked until you commit a lockfile, then restores from the lockfile. With commented-out templates, the first run mainly tests that the environment installs. Set Starter code to Working example, under Pipeline, and CI runs a small analysis end to end.</p></details>
     </div>
   </section>
 
