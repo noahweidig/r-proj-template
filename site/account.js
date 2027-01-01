@@ -122,6 +122,7 @@ function putInList(p) {
 
 async function saveProject() {
   if (!$("#projName").value.trim()) {
+    setPane("form");
     $("#projName").closest("details").open = true;
     $("#projName").setAttribute("aria-invalid", "true");
     $("#projName").focus();
@@ -160,6 +161,7 @@ const mayReplaceForm = () => !isDirty() || confirm("The open setup has unsaved c
 
 function showBuilder() {
   history.pushState(null, "", "#builder");
+  setPane("form");
   showView();
 }
 
@@ -302,6 +304,7 @@ function renderAccount() {
 /* #projects swaps the builder for the account page */
 function showView() {
   const on = location.hash === "#projects";
+  if (on || ["#order", "#faq", "#top"].includes(location.hash)) setPane("form");
   const changed = $("#projectsView").hidden === on;
   ["#top", "#builder", "#order", "#faq"].forEach((id) => { $(id).hidden = on; });
   $("#projectsView").hidden = !on;

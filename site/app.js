@@ -16,7 +16,7 @@ const CHECK_SVG =
   `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 const UP_SVG = `<svg ${SVG_ATTRS}><path d="m6 15 6-6 6 6"/></svg>`;
 const DOWN_SVG = `<svg ${SVG_ATTRS}><path d="m6 9 6 6 6-6"/></svg>`;
-const NOTE_SVG = `<svg ${SVG_ATTRS}><path d="M4 6h16M4 12h16M4 18h9"/></svg>`;
+const DOTS_SVG = `<svg ${SVG_ATTRS}><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
 const X_SVG =
   `<svg ${SVG_ATTRS}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
@@ -79,6 +79,8 @@ const TOGGLES = {
     { id: "qNumber", label: "Numbered headings", hint: "1, 1.1, 1.2 and so on", needs: "useQuarto" },
     { id: "qEcho", label: "Show code", hint: "Prints each chunk's code in the report", needs: "useQuarto" },
     { id: "qFold", label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
+    { id: "qWarn", label: "Show warnings", hint: "Prints R warnings and messages in the report", needs: "useQuarto" },
+    { id: "qBib", label: "References", hint: "Adds references.bib and a bibliography", needs: "useQuarto" },
     { id: "qEmbed", label: "Single HTML file", hint: "Images and styles go inside the file, so you can email it", needs: "useQuarto" },
   ],
   env: [
@@ -90,9 +92,12 @@ const TOGGLES = {
   github: [
     { id: "useGithub", label: "Git and CI", hint: ".gitignore and a GitHub Actions workflow", on: true },
     { id: "ciRun", label: "Run the pipeline in CI", hint: "Off keeps the install, lint and test steps", on: true, needs: "useGithub" },
-    { id: "ciWeekly", label: "Weekly run", hint: "Mondays, to catch packages that break", needs: "useGithub" },
+    { id: "ciWeekly", label: "Scheduled run", hint: "Catches packages that break between commits", needs: "useGithub" },
+    { id: "ciArtifacts", label: "Keep CI outputs", hint: "Attaches figures and tables to each run", needs: "ciRun" },
+    { id: "ciPages", label: "Publish the report", hint: "Puts the HTML report on GitHub Pages", needs: "useGithub" },
     { id: "ignoreRaw", label: "Keep raw data out of Git", hint: "For large or private data", needs: "useGithub" },
     { id: "ignoreOutputs", label: "Keep outputs out of Git", hint: "Figures and tables are rebuilt by the scripts", needs: "useGithub" },
+    { id: "useLfs", label: "Git LFS", hint: "Stores large files outside the Git history" },
     { id: "useDevcontainer", label: "Codespaces", hint: "Dev container for Codespaces and VS Code" },
     { id: "useGhTemplates", label: "Issue and PR templates", hint: "Also turns on Dependabot for Actions" },
     { id: "useContributing", label: "Community files", hint: "CONTRIBUTING and a code of conduct" },
@@ -104,12 +109,21 @@ const TOGGLES = {
     { id: "useAirPersistentLineBreaks", label: "Keep manual line breaks", hint: "air leaves your own line breaks alone", on: true, needs: "useAir" },
     { id: "usePrecommit", label: "pre-commit", hint: "Checks on every commit" },
   ],
+  readme: [
+    { id: "rdBadges", label: "Badges", hint: "R version, CI, license and tools", on: true },
+    { id: "rdTree", label: "Project structure", hint: "A folder tree with notes", on: true },
+    { id: "rdReqs", label: "Requirements", hint: "What to install first", on: true },
+  ],
   sharing: [
+    { id: "useDescription", label: "DESCRIPTION", hint: "Lists the packages, so pak and renv can install them" },
     { id: "useCitation", label: "CITATION.cff", hint: "Gives the repository a citation button on GitHub" },
     { id: "useZenodo", label: "Zenodo metadata", hint: "For archiving releases with a DOI" },
     { id: "useDataDict", label: "Data dictionary", hint: "A variable table and a README for the data folder" },
   ],
 };
+
+/* an option is hidden unless the one it needs is on, and so on up */
+const isMet = (t) => !t.needs || ($(`#${t.needs}`).checked && isMet(Object.values(TOGGLES).flat().find((x) => x.id === t.needs)));
 
 /* ── presets ─────────────────────────────────────────────────────────────
  * Each preset patches the form. Keys map to element ids; pkgs lists which
@@ -204,7 +218,7 @@ const BUILTIN_STEPS = {
 const MAX_STEPS = 20;
 const defaultSteps = () => Object.entries(BUILTIN_STEPS).map(([id, b]) => ({ id, name: b.name, on: true, note: "" }));
 let steps = defaultSteps();
-const openNotes = new Set(); // steps whose description field was opened by hand
+const openNotes = new Set(); // steps whose options were opened by hand
 
 const R_RESERVED = /^(if|else|repeat|while|function|for|next|break|TRUE|FALSE|NULL|Inf|NaN|NA|NA_\w+|in)$/;
 
@@ -227,7 +241,8 @@ function resolveSteps(numbering) {
   const names = new Set(["config", "functions"]); // would overwrite files when the folder is R/
   const makes = new Set(["all", "help", "clean", "test", "lint", "style", "restore", "snapshot", "session", "pipeline", "report",
     ...Object.values(BUILTIN_STEPS).map((b) => b.make)]);
-  return steps.filter((s) => s.on).map((s, i) => {
+  const active = steps.filter((s) => s.on);
+  return active.map((s, i) => {
     const b = BUILTIN_STEPS[s.id];
     const name = unique(stepName(s.name, b?.name || "new_step"), names);
     const words = name.replaceAll("_", " ");
@@ -237,6 +252,7 @@ function resolveSteps(numbering) {
       make: b?.name === name ? b.make : unique(name, makes),
       title: b?.name === name ? b.title : words[0].toUpperCase() + words.slice(1),
       note: s.note.trim(),
+      from: active.slice(0, i).some((x) => x.id === s.from) ? s.from : "", // "" is the clean data
       help: s.note.trim() || (b?.name === name ? b.help : `Run ${name}`),
     };
   });
@@ -266,19 +282,33 @@ function renderStepRows(focus) {
   $("#stepList").innerHTML = steps.map((s, i) => {
     const b = BUILTIN_STEPS[s.id];
     const label = escHtml(s.name || b?.name || "new step");
-    const noteOpen = !!s.note || openNotes.has(s.id);
-    return `<li class="step-row${s.on ? "" : " off"}" data-step="${escHtml(s.id)}">` +
+    const open = !!s.note || !!s.from || openNotes.has(s.id);
+    return `<li class="step-row${s.on ? "" : " off"}${open ? " open" : ""}" data-step="${escHtml(s.id)}">` +
       `<span class="opt"><input type="checkbox" class="st-on"${s.on ? " checked" : ""} aria-label="Include ${label}" /></span>` +
       `<code class="st-num"></code>` +
       `<input type="text" class="st-name" value="${escHtml(s.name)}" placeholder="${b?.name || "explore_data"}" aria-label="Step ${i + 1} name" spellcheck="false" autocapitalize="none" />` +
-      `<button type="button" class="icon-btn" data-note aria-expanded="${noteOpen}" aria-label="Describe ${label}" title="Description">${NOTE_SVG}</button>` +
-      `<button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${UP_SVG}</button>` +
+      `<span class="st-acts"><button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${UP_SVG}</button>` +
       `<button type="button" class="icon-btn" data-move="1" aria-label="Move ${label} down"${i < steps.length - 1 ? "" : " disabled"}>${DOWN_SVG}</button>` +
-      (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${X_SVG}</button>`) +
-      `<input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description"${noteOpen ? "" : " hidden"} /></li>`;
+      (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${X_SVG}</button>`) + "</span>" +
+      `<button type="button" class="icon-btn st-more" data-note aria-expanded="${open}" aria-label="Options for ${label}" title="Options">${DOTS_SVG}</button>` +
+      `<div class="st-opts"${open ? "" : " hidden"}><input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description" />` +
+      (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) + "</div></li>";
   }).join("");
   $("#addStepBtn").disabled = steps.length >= MAX_STEPS;
   if (focus) $(focus)?.focus();
+}
+
+/* a step the user added can read from any step before it */
+function renderStepInputs() {
+  steps.forEach((s, i) => {
+    const box = $(`[data-step="${s.id}"] .st-from`);
+    if (!box) return;
+    const from = steps.slice(0, i).filter((x) => x.on && x.id !== "cl" && x.id !== "viz");
+    if (s.from && !from.some((x) => x.id === s.from)) from.push(steps.find((x) => x.id === s.from) || { id: s.from, name: "A removed step" });
+    const name = (x) => (x.id === "dl" ? "Raw data" : `Result of ${x.name || "new_step"}`);
+    box.innerHTML = '<option value="">Clean data</option>' + from.map((x) => `<option value="${escHtml(x.id)}">${escHtml(name(x))}</option>`).join("");
+    box.value = s.from || "";
+  });
 }
 
 /* saved setups and share links can hold anything, so check the shape */
@@ -287,7 +317,8 @@ function readSavedSteps(saved) {
   const seen = new Set();
   const out = saved.slice(0, MAX_STEPS)
     .filter((s) => s && /^\w{1,20}$/.test(s.id) && s.id !== "rpt" && !seen.has(s.id) && seen.add(s.id))
-    .map((s) => ({ id: s.id, name: String(s.name ?? "").slice(0, 60), on: s.on !== false, note: String(s.note ?? "").slice(0, 200) }));
+    .map((s) => ({ id: s.id, name: String(s.name ?? "").slice(0, 60), on: s.on !== false, note: String(s.note ?? "").slice(0, 200),
+      ...(typeof s.from === "string" && /^\w{1,20}$/.test(s.from) && !BUILTIN_STEPS[s.id] ? { from: s.from } : {}) }));
   return out.concat(defaultSteps().filter((s) => !seen.has(s.id)).map((s) => ({ ...s, on: false })));
 }
 
@@ -402,12 +433,13 @@ function readCustomFolders() {
     .filter(Boolean);
 }
 
-function addPkgRow(name = "", comment = "") {
+function addPkgRow(name = "", comment = "", load = true) {
   const row = document.createElement("div");
   row.className = "custom-row";
   row.innerHTML =
     `<input type="text" aria-label="Package name" class="cp-name" placeholder="pkgname" value="${escHtml(name)}" />` +
     `<input type="text" aria-label="Package comment" class="cp-comment" placeholder="comment (optional)" value="${escHtml(comment)}" />` +
+    `<label class="check" title="Off installs it without library(), for pkg::function() calls"><input type="checkbox" class="cp-load"${load ? " checked" : ""} />Load</label>` +
     `<button type="button" class="icon-btn remove-btn" aria-label="Remove">${X_SVG}</button>`;
   row.querySelector(".remove-btn").addEventListener("click", () => { row.remove(); refreshPreview(); });
   document.getElementById("customPkgList").appendChild(row);
@@ -418,6 +450,7 @@ function readCustomPackages() {
     .map((r) => ({
       name:    r.querySelector(".cp-name").value.trim(),
       comment: r.querySelector(".cp-comment").value.trim(),
+      load:    r.querySelector(".cp-load").checked,
     }))
     .filter((p) => p.name);
 }
@@ -467,6 +500,8 @@ const FIELD_IDS = [
   "plotTheme", "plotBase", "figFormat", "figWidth", "figHeight", "figDpi",
   "dockerBase", "ciOs", "ciR", "lineWidth", "indentWidth", "nameStyle",
   "starter", "scriptHeader", "ignoreExtra",
+  "workers", "tarError", "tarWorkers", "qTocDepth", "figPalette", "figLegend", "cranRepo", "cranDate", "envVars",
+  "ciFreq", "ciTimeout", "lfsPatterns", "readmeExtra",
 ];
 
 function getFormState() {
@@ -507,7 +542,7 @@ function applyFormState(state) {
   document.getElementById("coauthorList").innerHTML = "";
   (state.customVars || []).forEach((v) => addVarRow(v.name, v.value, v.comment));
   (state.customFolders || []).forEach((p) => addFolderRow(p));
-  (state.customPkgs || []).forEach((p) => addPkgRow(p.name, p.comment));
+  (state.customPkgs || []).forEach((p) => addPkgRow(p.name, p.comment, p.load !== false));
   (state.coauthors || []).forEach((a) => addAuthorRow(a.name, a.email, a.orcid));
   ownFiles = readSavedFiles(state.ownFiles);
   openNotes.clear();
@@ -548,6 +583,9 @@ function num(id) {
   const el = document.getElementById(id), v = Number.parseFloat(el.value);
   return v >= Number(el.min) && v <= Number(el.max) ? v : Number(el.defaultValue);
 }
+
+/* the filled-in lines of a text box */
+const lines = (sel) => $(sel).value.split("\n").map((l) => l.trim()).filter(Boolean);
 
 function readConfig() {
   const numbering = $("#numbering").value;
@@ -601,6 +639,27 @@ function readConfig() {
     scriptHeader: $("#scriptHeader").value,
     quietLibs: $("#quietLibs").checked,
     pkgComments: $("#pkgComments").checked,
+    workers:    Math.round(num("workers")) || 0,
+    tarError:   $("#tarError").value,
+    tarWorkers: Math.round(num("tarWorkers")),
+    qTocDepth: Math.round(num("qTocDepth")),
+    qWarn:     $("#qWarn").checked,
+    qBib:      $("#qBib").checked,
+    palette:   $("#figPalette").value,
+    legend:    $("#figLegend").value,
+    cranRepo:  $("#cranRepo").value,
+    cranDate:  $("#cranDate").value,
+    envVars:   lines("#envVars"),
+    ciFreq:    $("#ciFreq").value,
+    ciTimeout: Math.round(num("ciTimeout")),
+    ciArtifacts: $("#ciArtifacts").checked,
+    ciPages:   $("#ciPages").checked,
+    lfs:       $("#useLfs").checked ? lines("#lfsPatterns") : [],
+    description: $("#useDescription").checked,
+    rdBadges:  $("#rdBadges").checked,
+    rdTree:    $("#rdTree").checked,
+    rdReqs:    $("#rdReqs").checked,
+    readmeExtra: $("#readmeExtra").value.trim(),
     ignoreExtra: $("#ignoreExtra").value.split("\n").map((l) => l.trimEnd()).join("\n").trim(),
     ownFiles:  { ...ownFiles },
     edits:     { ...edits },
@@ -641,6 +700,17 @@ function ghRepoFor(owner, repo) {
 const useMake = (c) => c.runner === "make" || c.runner === "both";
 const useRunR = (c) => c.runner === "runr" || c.runner === "both";
 
+const hasFuture = (c) => [...c.pkgs.map((p) => p.id), ...c.customPkgs.map((p) => p.lib)].some((n) => n === "future" || n === "furrr");
+/* only an HTML report can be a web page */
+const publishesReport = (c) => c.github && c.ciPages && c.quarto && ["html", "both"].includes(c.quartoFmt);
+
+/* where packages come from */
+function cranUrl(c) {
+  if (c.cranRepo === "latest") return "https://packagemanager.posit.co/cran/latest";
+  if (c.cranRepo === "snapshot" && c.cranDate) return `https://packagemanager.posit.co/cran/${c.cranDate}`;
+  return "https://cloud.r-project.org";
+}
+
 /* ── file generators (faithful to setup.R) ───────────────────────────── */
 
 function genRproj(c) {
@@ -652,6 +722,25 @@ function genRproj(c) {
     "AutoAppendNewline: Yes", "StripTrailingWhitespace: Yes", "LineEndingConversion: Posix", "",
     "BuildType: None", "",
   ].join("\n");
+}
+
+/* plot settings beyond the theme: legend position and default colours */
+function plotDefaults(c, attached) {
+  const out = [];
+  if (c.legend !== "right") {
+    out.push(attached ? `theme_update(legend.position = "${c.legend}")`
+      : `if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_update(legend.position = "${c.legend}")`);
+  }
+  if (c.palette === "viridis") {
+    out.push("options(", '  ggplot2.continuous.colour = "viridis",', '  ggplot2.continuous.fill = "viridis",',
+      "  ggplot2.discrete.colour = function(...) ggplot2::scale_colour_viridis_d(...),",
+      "  ggplot2.discrete.fill = function(...) ggplot2::scale_fill_viridis_d(...)", ")");
+  }
+  if (c.palette === "okabe") {
+    out.push("# Okabe-Ito colours, for up to 7 groups", 'pal <- unname(grDevices::palette.colors(8, "Okabe-Ito"))[-1]',
+      "options(ggplot2.discrete.colour = pal, ggplot2.discrete.fill = pal)");
+  }
+  return out;
 }
 
 function genConfig(c) {
@@ -667,11 +756,16 @@ function genConfig(c) {
     "# Packages ----",
     "# Loaded in order; `here` first so project paths are available immediately.",
   ];
-  const cp = c.customPkgs || [];
+  const cp = c.customPkgs.filter((p) => p.load), installed = c.customPkgs.filter((p) => !p.load);
   const w = Math.max(...c.pkgs.map((p) => p.label.length), ...cp.map((p) => p.lib.length), 1);
   const calls = [...c.pkgs.map((p) => [p.label, p.comment]), ...cp.map((p) => [p.lib, p.comment])]
     .map(([name, note]) => (c.pkgComments && note ? `library(${pad(name + ")", w + 1)}  # ${note}` : `library(${name})`));
   L.push(...(c.quietLibs ? ["suppressPackageStartupMessages({", ...calls.map((l) => "  " + l), "})"] : calls));
+  // requireNamespace() is how renv finds a package that is never attached
+  if (installed.length) {
+    L.push("", "# Installed but not attached. Call these as pkg::function().",
+      ...installed.map((p) => `invisible(requireNamespace("${p.lib}", quietly = TRUE))${c.pkgComments && p.comment ? ` # ${p.comment}` : ""}`));
+  }
 
   const hasConflicted = c.pkgs.some((p) => p.id === "conflicted");
   const hasTidy = c.pkgs.some((p) => p.id === "tidyverse");
@@ -716,9 +810,11 @@ function genConfig(c) {
     hasTidy
       ? `theme_set(theme_${c.plotTheme}(base_size = ${c.plotBase}))`
       : `if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_set(ggplot2::theme_${c.plotTheme}(base_size = ${c.plotBase}))`,
+    ...plotDefaults(c, hasTidy),
     "",
     "# Reproducibility ----",
     `set.seed(${c.seed})`,
+    ...(c.workers && hasFuture(c) ? [`future::plan(future::multisession, workers = ${c.workers})`] : []),
     ""
   );
   if (c.customVars && c.customVars.length > 0) {
@@ -869,13 +965,23 @@ function genModelScript(c) {
 const figFile = (c) => `${c.spatial ? "map" : "chart"}.${c.fig.ext}`;
 const figArgs = (c) => `width = ${c.fig.width}, height = ${c.fig.height}, dpi = ${c.fig.dpi}`;
 
+/* the object a custom step works on, and the code that reads it in a script */
+function customInput(c, step) {
+  if (!step.from) return { name: "clean", example: exampleInput(c), template: templateRead(c) };
+  if (step.from === "dl") return { name: "raw", example: [`raw <- ${exampleCode(c).raw}`], template: "# raw <- " + (c.spatial
+    ? 'st_read(file.path(DATA_RAW, "data.geojson"))' : 'vroom(file.path(DATA_RAW, "data.csv"))') };
+  const file = step.from === "mod" ? "model_results" : stepById(c, step.from).name;
+  const read = `input <- readRDS(file.path(OUT_TABLES, "${file}.rds"))`;
+  return { name: "input", example: [read], template: `# ${read}` };
+}
+
 function genCustomScript(c, step) {
-  const d = projDirs(c);
+  const d = projDirs(c), input = customInput(c, step);
   const save = (v) => `saveRDS(${v}, file.path(OUT_TABLES, "${step.name}.rds"))`;
   return rHeader(c, step.file, step.note || `${step.title} (describe this step here)`)
     .concat(sections(c, isExample(c)
-      ? [["Read", ...exampleInput(c)], [step.title, "result <- summary(clean)"], [`Save to ${d.outputs}/`, save("result")]]
-      : [["Read", templateRead(c)], [step.title, ""], [`Save to ${d.outputs}/`, `# ${save("result")}`]]))
+      ? [["Read", ...input.example], [step.title, `result <- summary(${input.name})`], [`Save to ${d.outputs}/`, save("result")]]
+      : [["Read", input.template], [step.title, ""], [`Save to ${d.outputs}/`, `# ${save("result")}`]]))
     .join("\n");
 }
 
@@ -898,7 +1004,7 @@ function genVizScript(c) {
 function qmdFormatBlock(c) {
   const fmt = c.quartoFmt;
   const common = [...(c.qToc ? ["    toc: true"] : []), ...(c.qNumber ? ["    number-sections: true"] : [])];
-  const html = ["  html:", ...common, ...(c.qToc ? ["    toc-depth: 3"] : []), `    code-fold: ${c.qFold}`,
+  const html = ["  html:", ...common, ...(c.qToc ? [`    toc-depth: ${c.qTocDepth}`] : []), `    code-fold: ${c.qFold}`,
     ...(c.qEmbed ? ["    embed-resources: true"] : []), `    theme: ${c.qTheme}`];
   const block = (name) => (common.length ? [`  ${name}:`, ...common] : [`  ${name}: default`]);
   const pdf = block("pdf"), docx = block("docx");
@@ -934,8 +1040,9 @@ function genQmd(c) {
     ...qmdFormatBlock(c),
     "execute:",
     `  echo: ${c.qEcho}`,
-    "  warning: false",
-    "  message: false",
+    `  warning: ${c.qWarn}`,
+    `  message: ${c.qWarn}`,
+    ...(c.qBib ? ["bibliography: references.bib"] : []),
     "---",
     "",
     "```{r setup}",
@@ -959,8 +1066,27 @@ function genQmd(c) {
     ...qmdChunk(c, `# knitr::include_graphics(file.path(OUT_FIGURES, "${figFile(c)}"))`,
       ["library(ggplot2)", ...exampleCode(c).plot, "p"]), "```",
     "",
+    ...(c.qBib ? ["## References", "", "Cite an entry in `references.bib` with its key, such as @R-base.", "", "::: {#refs}", ":::", ""] : []),
   ].join("\n");
 }
+
+function genBib() {
+  return [
+    "% Get the entry for a package with toBibtex(citation(\"pkg\"))",
+    "@Manual{R-base,",
+    "  title = {R: A Language and Environment for Statistical Computing},",
+    "  author = {{R Core Team}},",
+    "  organization = {R Foundation for Statistical Computing},",
+    "  address = {Vienna, Austria},",
+    `  year = {${year()}},`,
+    "  url = {https://www.R-project.org/}",
+    "}",
+    "",
+  ].join("\n");
+}
+
+/* https://owner.github.io/repo/ */
+const pagesUrl = (repo) => `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;
 
 function genReadme(c, paths) {
   const tree = buildTree(c, paths);
@@ -977,7 +1103,7 @@ function genReadme(c, paths) {
 
   const L = [
     `# ${c.name}`, "",
-    badges.join(" "), "",
+    ...(c.rdBadges ? [badges.join(" "), ""] : []),
     `> Created: ${c.date}  `,
   ];
   const many = c.authors.length > 1;
@@ -992,7 +1118,8 @@ function genReadme(c, paths) {
     c.desc || "A short description of the project, its goals, and key outputs.", "",
     ...(c.ghRepo ? ["## Get the code", "", "```sh",
       `git clone https://github.com/${c.ghRepo}.git`, "```", ""] : []),
-    "## Project Structure", "", "```", ...tree, "```", "",
+    ...(c.ghRepo && publishesReport(c) ? [`Read the report at <${pagesUrl(c.ghRepo)}>.`, ""] : []),
+    ...(c.rdTree ? ["## Project Structure", "", "```", ...tree, "```", ""] : []),
     ...(c.steps.some((s) => s.note)
       ? ["## Steps", "", ...c.steps.map((s) => `- \`${s.file}\`: ${s.note || s.help}`), ""] : []),
     ...(isExample(c) ? [`The starter code runs on ${exampleData(c)}. Replace it with your own analysis.`, ""] : []),
@@ -1025,16 +1152,23 @@ function genReadme(c, paths) {
       "GitHub Codespace) for a fully pre-configured, reproducible R environment —",
       "no local R install required.", "");
   }
-  L.push("## Requirements", "", `- R >= ${c.rver}`);
+  if (c.rdReqs) L.push(...readmeRequirements(c), "");
+  if (c.readmeExtra) L.push(c.readmeExtra, "");
+  L.push("## License", "");
+  L.push(c.license === "none" ? "Unlicensed." : `${c.license}${isKept(c, "LICENSE") ? " — see [LICENSE](LICENSE)" : ""}`, "");
+  return L.join("\n");
+}
+
+function readmeRequirements(c) {
+  const L = ["## Requirements", "", `- R >= ${c.rver}`];
   if (c.quarto) L.push("- Quarto >= 1.3");
   if (c.uvr)    L.push("- `uvr` for package management (`uvr sync` to install packages)");
   if (c.renv)   L.push("- `renv` for package management (`renv::restore()` to install packages)");
   if (c.targets) L.push("- `targets` (+ `tarchetypes` if using Quarto) for the DAG pipeline");
   if (c.docker) L.push("- Docker (optional, for the containerised workflow)");
   if (c.devcontainer) L.push("- VS Code + Dev Containers extension, or GitHub Codespaces (optional)");
-  L.push("", "## License", "");
-  L.push(c.license === "none" ? "Unlicensed." : `${c.license}${isKept(c, "LICENSE") ? " — see [LICENSE](LICENSE)" : ""}`, "");
-  return L.join("\n");
+  if (c.lfs.length) L.push("- Git LFS (`git lfs install` once, before you clone)");
+  return L;
 }
 
 /* what a file is for, shown next to it in the README tree */
@@ -1046,6 +1180,10 @@ function treeNotes(c) {
     "R/functions.R": "pipeline step functions used by _targets.R",
     "CONTRIBUTING.md": "how to contribute",
     "CITATION.cff": "how to cite this work",
+    "DESCRIPTION": "project metadata and package list",
+    ".gitattributes": "files that Git LFS stores",
+    ".github/workflows/publish.yml": "puts the report on GitHub Pages",
+    [`${d.scripts}/references.bib`]: "bibliography for the report",
     ".zenodo.json": "archival metadata for a DOI",
     ".Rprofile": "session defaults / renv autoload",
     ".Renviron": "environment variables (template)",
@@ -1244,6 +1382,7 @@ function targetNames(c) {
 
 /* what a step reads: clean data, or raw data when there is no cleaning step */
 function inputOf(c, step) {
+  if (step.from) return { target: targetNames(c)[step.from], param: step.from === "dl" ? "raw_path" : "input" };
   const from = step.id === "dl" ? null : (step.id !== "cl" && stepById(c, "cl")) || stepById(c, "dl");
   return from && { target: targetNames(c)[from.id], param: from.id === "cl" ? "clean" : "raw_path" };
 }
@@ -1300,8 +1439,10 @@ function genTargetsFunctions(c) {
     if (c.starter === "blank") return [s.id === "dl" || s.id === "viz" ? "  character() # return the path of the file you write" : "  NULL # return the result of this step"];
     if (!isExample(c)) return bodies[s.id] || custom;
     // without a cleaning step, later steps clean the data they read
+    const toPath = (l) => l.replace(/file\.path\(DATA_RAW, "data\.\w+"\)/, "raw_path");
+    if (s.from) return [...(s.from === "dl" ? customInput(c, s).example.map(toPath) : []), `summary(${customInput(c, s).name})`].map((l) => "  " + l);
     const needsClean = s.id !== "dl" && s.id !== "cl" && !stepById(c, "cl");
-    const input = needsClean ? exampleInput(c).map((l) => l.replace(/file\.path\(DATA_RAW, "data\.\w+"\)/, "raw_path")) : [];
+    const input = needsClean ? exampleInput(c).map(toPath) : [];
     return [...input, ...(exampleBodies[s.id] || ["summary(clean)"])].map((l) => "  " + l);
   };
   return [
@@ -1326,7 +1467,7 @@ function genTargetsFunctions(c) {
 function genTargetsFile(c) {
   const names = targetNames(c);
   const pkgList = c.pkgs.map((p) => `"${p.label}"`)
-    .concat((c.customPkgs || []).map((p) => `"${p.lib}"`))
+    .concat(c.customPkgs.filter((p) => p.load).map((p) => `"${p.lib}"`))
     .join(", ");
   const L = [
     "# =============================================================================",
@@ -1348,6 +1489,8 @@ function genTargetsFile(c) {
     "",
     "tar_option_set(",
     `  packages = c(${pkgList}),`,
+    ...(c.tarError !== "stop" ? [`  error = "${c.tarError}",`] : []),
+    ...(c.tarWorkers > 1 ? [`  controller = crew::crew_controller_local(workers = ${c.tarWorkers}),`] : []),
     '  format = "rds"',
     ")",
     ""
@@ -1430,13 +1573,17 @@ function genRprofile(c) {
   const L = [
     "# .Rprofile — sourced at the start of every R session in this project.",
     "",
+    "# Your own values, which Git ignores",
+    'if (file.exists(".Renviron.local")) readRenviron(".Renviron.local")',
+    "",
     "# Quieter, friendlier defaults",
     "options(",
     "  stringsAsFactors = FALSE,",
     "  scipen = 999,",
     '  warnPartialMatchArgs = TRUE,',
-    "  # CI sets RSPM to a mirror with prebuilt binaries",
-    '  repos = c(CRAN = Sys.getenv("RSPM", "https://cloud.r-project.org"))',
+    ...(c.cranRepo === "snapshot" && c.cranDate
+      ? [`  # CRAN as it was on ${c.cranDate}`, `  repos = c(CRAN = "${cranUrl(c)}")`]
+      : ["  # CI sets RSPM to a mirror with prebuilt binaries", `  repos = c(CRAN = Sys.getenv("RSPM", "${cranUrl(c)}"))`]),
     ")",
     "",
   ];
@@ -1462,9 +1609,9 @@ function genRenviron(c) {
     "# Do NOT commit real secrets. Put real values in .Renviron.local",
     "# (gitignored) or your system environment.",
     "",
-    "# Example:",
-    "# DATA_API_KEY=replace-me",
-    "# AWS_DEFAULT_REGION=us-east-1",
+    ...(c.envVars.length
+      ? ["# Used by this project. Set them in .Renviron.local:", ...c.envVars.map((v) => `# ${v}=`)]
+      : ["# Example:", "# DATA_API_KEY=replace-me", "# AWS_DEFAULT_REGION=us-east-1"]),
     "",
     "# Grow vroom's read buffer for very wide/awkward files if needed",
     "# VROOM_CONNECTION_SIZE=500000",
@@ -1496,7 +1643,7 @@ function genDockerfile(c) {
   if (c.renv) {
     L.push(
       "# Restore the exact package versions from the lockfile",
-      'RUN R -e "install.packages(\'renv\', repos = \'https://cloud.r-project.org\')"',
+      `RUN R -e "install.packages('renv', repos = '${cranUrl(c)}')"`,
       "COPY renv.lock renv.lock",
       'RUN R -e "renv::restore()"',
       ""
@@ -1505,13 +1652,13 @@ function genDockerfile(c) {
     const remotes = c.customPkgs.filter((p) => p.remote).map((p) => `'${p.name}'`).join(", ");
     const ids = c.pkgs.map((p) => `'${p.label}'`)
       .concat(c.customPkgs.filter((p) => !p.remote).map((p) => `'${p.name}'`))
-      .concat(c.targets ? ["'targets'", ...(c.quarto ? ["'tarchetypes'"] : [])] : [])
+      .concat(c.targets ? ["'targets'", ...(c.quarto ? ["'tarchetypes'"] : []), ...(c.tarWorkers > 1 ? ["'crew'"] : [])] : [])
       .join(", ");
     L.push(
       "# Install packages directly (no renv lockfile)",
-      `RUN R -e "install.packages(c(${ids}), repos = 'https://cloud.r-project.org')"`,
+      `RUN R -e "install.packages(c(${ids}), repos = '${cranUrl(c)}')"`,
       ...(remotes
-        ? [`RUN R -e "install.packages('remotes', repos = 'https://cloud.r-project.org'); remotes::install_github(c(${remotes}))"`] : []),
+        ? [`RUN R -e "install.packages('remotes', repos = '${cranUrl(c)}'); remotes::install_github(c(${remotes}))"`] : []),
       ""
     );
   }
@@ -1676,16 +1823,18 @@ function genDataReadme(c) {
 }
 
 /* every package the workflow needs, for runs before a lockfile exists */
-function ciPackages(c) {
+function projectPackages(c) {
   const p = [...c.pkgs.map((x) => x.label), ...(c.customPkgs || []).map((x) => x.name), "here", "ggplot2"];
   if (c.targets) p.push("targets");
+  if (c.targets && c.tarWorkers > 1) p.push("crew");
   if (c.targets && c.quarto) p.push("tarchetypes", "quarto");
   if (c.quarto) p.push("rmarkdown");
   if (c.testthat) p.push("testthat");
   if (c.lintr) p.push("lintr");
-  p.push("sessioninfo");
-  return [...new Set(p)].map((n) => (n.includes("/") ? n : `any::${n}`));
+  return [...new Set(p)];
 }
+
+const ciPackages = (c) => [...projectPackages(c), "sessioninfo"].map((n) => (n.includes("/") ? n : `any::${n}`));
 
 /* the example can run end to end; a template only has comments to run */
 function ciRunLines(c, script) {
@@ -1697,38 +1846,17 @@ function ciRunLines(c, script) {
   ];
 }
 
-function genCI(c) {
-  const cid = projDirs(c);
-  const ciScript = stepById(c, "cl") || c.steps[0];
-  const os = { ubuntu: ["ubuntu-latest"], mac: ["ubuntu-latest", "macos-latest"], all: ["ubuntu-latest", "macos-latest", "windows-latest"] }[c.ciOs];
-  const rs = { release: ["release"], min: [c.rver], both: [c.rver, "release"] }[c.ciR];
-  const matrix = os.length > 1 || rs.length > 1;
+const ciBranches = (c) => [...new Set(["main", "master", c.branch].filter(Boolean))].join(", ");
+
+/* the steps that get R, the packages and Quarto ready */
+function ciInstall(c, version) {
   const lock = c.uvr ? "uvr.lock" : c.renv ? "renv.lock" : "";
-  const branches = [...new Set(["main", "master", c.branch].filter(Boolean))];
   const steps = [
-    "name: pipeline", "",
-    "on:",
-    "  push:",
-    `    branches: [${branches.join(", ")}]`,
-    "  pull_request:",
-    "  workflow_dispatch:",
-    ...(c.ciWeekly ? ["  schedule:", '    - cron: "17 6 * * 1"'] : []), "",
-    "permissions:",
-    "  contents: read", "",
-    "concurrency:",
-    "  group: ${{ github.workflow }}-${{ github.ref }}",
-    "  cancel-in-progress: true", "",
-    "jobs:",
-    "  run:",
-    ...(matrix ? ["    strategy:", "      fail-fast: false", "      matrix:",
-      `        os: [${os.join(", ")}]`, `        r: [${rs.map((v) => `"${v}"`).join(", ")}]`] : []),
-    `    runs-on: ${matrix ? "${{ matrix.os }}" : os[0]}`,
-    ...(os.length > 2 ? ["    defaults:", "      run:", "        shell: bash"] : []),
-    "    steps:",
     "      - uses: actions/checkout@v4",
+    ...(c.lfs.length ? ["        with:", "          lfs: true"] : []),
     "      - uses: r-lib/actions/setup-r@v2",
     "        with:",
-    ...(matrix ? ["          r-version: ${{ matrix.r }}"] : c.ciR === "min" ? [`          r-version: "${c.rver}"`] : []),
+    ...(version ? [`          r-version: ${version}`] : []),
     "          use-public-rspm: true",
   ];
   if (c.uvr) {
@@ -1754,7 +1882,45 @@ function genCI(c) {
     "          packages: |",
     ...ciPackages(c).map((p) => `            ${p}`)
   );
-  if (c.quarto) steps.push("      - uses: quarto-dev/quarto-actions/setup@v2");
+  if (c.quarto) {
+    steps.push("      - uses: quarto-dev/quarto-actions/setup@v2",
+      ...(["pdf", "both"].includes(c.quartoFmt) ? ["        with:", "          tinytex: true"] : []));
+  }
+  return steps;
+}
+
+const CI_CRON = { daily: "17 6 * * *", weekly: "17 6 * * 1", monthly: "17 6 1 * *" };
+
+function genCI(c) {
+  const cid = projDirs(c);
+  const ciScript = stepById(c, "cl") || c.steps[0];
+  const os = { ubuntu: ["ubuntu-latest"], mac: ["ubuntu-latest", "macos-latest"], all: ["ubuntu-latest", "macos-latest", "windows-latest"] }[c.ciOs];
+  const rs = { release: ["release"], min: [c.rver], both: [c.rver, "release"] }[c.ciR];
+  const matrix = os.length > 1 || rs.length > 1;
+  const single = c.ciR === "min" ? `"${c.rver}"` : "";
+  const steps = [
+    "name: pipeline", "",
+    "on:",
+    "  push:",
+    `    branches: [${ciBranches(c)}]`,
+    "  pull_request:",
+    "  workflow_dispatch:",
+    ...(c.ciWeekly ? ["  schedule:", `    - cron: "${CI_CRON[c.ciFreq] || CI_CRON.weekly}"`] : []), "",
+    "permissions:",
+    "  contents: read", "",
+    "concurrency:",
+    "  group: ${{ github.workflow }}-${{ github.ref }}",
+    "  cancel-in-progress: true", "",
+    "jobs:",
+    "  run:",
+    ...(matrix ? ["    strategy:", "      fail-fast: false", "      matrix:",
+      `        os: [${os.join(", ")}]`, `        r: [${rs.map((v) => `"${v}"`).join(", ")}]`] : []),
+    `    runs-on: ${matrix ? "${{ matrix.os }}" : os[0]}`,
+    ...(c.ciTimeout === 360 ? [] : [`    timeout-minutes: ${c.ciTimeout}`]), // 360 is GitHub's own limit
+    ...(os.length > 2 ? ["    defaults:", "      run:", "        shell: bash"] : []),
+    "    steps:",
+    ...ciInstall(c, matrix ? "${{ matrix.r }}" : single),
+  ];
   if (c.air) {
     steps.push(
       "      - uses: posit-dev/setup-air@v1",
@@ -1777,9 +1943,89 @@ function genCI(c) {
   if (c.ciRun && (c.targets || ciScript)) steps.push(
     "      - name: Run pipeline",
     "        run: |",
-    ...ciRunLines(c, ciScript).map((l) => `          ${l}`)
+    ...ciRunLines(c, ciScript).map((l) => `          ${l}`),
+    ...(c.ciArtifacts ? [
+      "      - name: Keep outputs",
+      "        uses: actions/upload-artifact@v4",
+      "        with:",
+      `          name: outputs${matrix ? "-${{ matrix.os }}-${{ matrix.r }}" : ""}`,
+      `          path: ${cid.outputs}/`,
+      "          if-no-files-found: ignore"] : [])
   );
   return steps.join("\n") + "\n";
+}
+
+/* renders the report and puts it on GitHub Pages */
+function genPublish(c) {
+  const dir = projDirs(c).scripts, report = reportFile(c), base = `${dir}/${report.replace(/\.qmd$/, "")}`;
+  const run = c.targets ? ["Rscript -e 'targets::tar_make()'"]
+    : [...c.steps.map((s) => `Rscript -e 'source("${dir}/${s.file}")'`), `quarto render ${dir}/${report} --to html`];
+  return [
+    "name: publish report", "",
+    "on:",
+    "  push:",
+    `    branches: [${ciBranches(c)}]`,
+    "  workflow_dispatch:", "",
+    "permissions:",
+    "  contents: read",
+    "  pages: write",
+    "  id-token: write", "",
+    "concurrency:",
+    "  group: pages",
+    "  cancel-in-progress: false", "",
+    "jobs:",
+    "  publish:",
+    "    environment:",
+    "      name: github-pages",
+    "      url: ${{ steps.deploy.outputs.page_url }}",
+    "    runs-on: ubuntu-latest",
+    ...(c.ciTimeout === 360 ? [] : [`    timeout-minutes: ${c.ciTimeout}`]),
+    "    steps:",
+    ...ciInstall(c, c.ciR === "min" ? `"${c.rver}"` : ""),
+    "      - name: Render",
+    "        run: |",
+    ...[...run, "mkdir _site", `cp ${base}.html _site/index.html`,
+      `if [ -d ${base}_files ]; then cp -R ${base}_files _site/; fi`].map((l) => `          ${l}`),
+    "      # needs Settings > Pages > Source set to GitHub Actions",
+    "      - uses: actions/configure-pages@v5",
+    "      - uses: actions/upload-pages-artifact@v3",
+    "        with:",
+    "          path: _site",
+    "      - id: deploy",
+    "        uses: actions/deploy-pages@v4",
+    "",
+  ].join("\n");
+}
+
+const genGitattributes = (c) => ["# Git LFS", ...c.lfs.map((p) => `${p.replace(/\s/g, "[[:space:]]")} filter=lfs diff=lfs merge=lfs -text`), ""].join("\n");
+
+/* DESCRIPTION has its own names for licenses */
+const DCF_LICENSE = { "MIT": "MIT + file LICENSE", "Apache-2.0": "Apache License (>= 2)", "GPL-3.0": "GPL-3", "CC-BY-4.0": "CC BY 4.0" };
+
+function genDescription(c) {
+  const pkg = c.slug.replace(/[^A-Za-z0-9]+/g, ".").replace(/^[^A-Za-z]+/, "");
+  const people = c.authors.filter((a) => a.name).map((a, i) => {
+    const { given, family } = splitName(a.name);
+    const args = [`"${given}"`, `"${family}"`, ...(a.email ? [`email = "${a.email}"`] : []),
+      `role = ${i ? '"aut"' : 'c("aut", "cre")'}`, ...(a.orcid ? [`comment = c(ORCID = "${a.orcid}")`] : [])];
+    return `    person(${args.join(", ")})`;
+  });
+  const pkgs = projectPackages(c), remotes = pkgs.filter((p) => p.includes("/"));
+  const names = [...new Set(pkgs.map((p) => p.split(/[@#]/)[0].split("/").pop()))].sort(byName);
+  const list = (items) => items.map((n, i) => `    ${n}${i < items.length - 1 ? "," : ""}`);
+  return [
+    `Package: ${pkg.length > 1 ? pkg : "my.project"}`,
+    `Title: ${c.name || "My Project"}`,
+    "Version: 0.0.1",
+    ...(people.length ? ["Authors@R: c(", people.join(",\n"), "  )"] : []),
+    `Description: ${c.desc || "Describe your project here."}`,
+    ...(DCF_LICENSE[c.license] ? [`License: ${DCF_LICENSE[c.license]}`] : []),
+    "Encoding: UTF-8",
+    "Depends:", `    R (>= ${c.rver})`,
+    "Imports:", ...list(names),
+    ...(remotes.length ? ["Remotes:", ...list(remotes)] : []),
+    "",
+  ].join("\n");
 }
 
 function genDevcontainer(c) {
@@ -1945,6 +2191,7 @@ function generateFiles(c) {
   f["R/config.R"] = genConfig(c);
   c.steps.forEach((s) => { f[`${fd.scripts}/${s.file}`] = (scripts[s.id] || genCustomScript)(c, s); });
   if (c.quarto) f[`${fd.scripts}/${reportFile(c)}`] = genQmd(c);
+  if (c.quarto && c.qBib) f[`${fd.scripts}/references.bib`] = genBib();
   // keep empty dirs in the zip
   f[`${fd.data}/${fd.raw}/.gitkeep`] = "";
   f[`${fd.data}/${fd.clean}/.gitkeep`] = "";
@@ -1971,6 +2218,8 @@ function generateFiles(c) {
   if (c.air) f["air.toml"] = genAirToml(c);
   if (c.lintr || c.air) f[".editorconfig"] = genEditorconfig(c);
   if (c.precommit) f[".pre-commit-config.yaml"] = genPrecommit(c);
+  if (c.lfs.length) f[".gitattributes"] = genGitattributes(c);
+  if (c.description) f["DESCRIPTION"] = genDescription(c);
   if (c.citation) f["CITATION.cff"] = genCitation(c);
   if (c.datadict) {
     f[`${fd.data}/data_dictionary.csv`] = genDataDictCsv();
@@ -1984,6 +2233,7 @@ function generateFiles(c) {
   if (c.github) {
     f[".gitignore"] = genGitignore(c);
     f[".github/workflows/ci.yml"] = genCI(c);
+    if (publishesReport(c)) f[".github/workflows/publish.yml"] = genPublish(c);
   }
   if (c.targets) {
     f["_targets.R"] = genTargetsFile(c);
@@ -2049,6 +2299,7 @@ function checkForm(c) {
   if (!problems.length) return true;
   const [, sel, msg] = problems[0];
   const el = $(sel);
+  setPane("form");
   el.closest("details").open = true;
   if (el.type === "text") el.setAttribute("aria-invalid", "true");
   el.focus();
@@ -2071,10 +2322,10 @@ function grammarFor(path) {
   const base = path.split("/").pop();
   if (/\.R$|^\.Rprofile$|^\.lintr$/.test(base)) return GRAMMARS.r;
   if (/\.q?md$/.test(base)) return GRAMMARS.md;
-  if (/\.(ya?ml|cff|Rproj)$/.test(base)) return GRAMMARS.yaml;
+  if (/\.(ya?ml|cff|Rproj)$|^DESCRIPTION$/.test(base)) return GRAMMARS.yaml;
   if (/\.json$/.test(base)) return GRAMMARS.json;
   if (base === "Makefile") return GRAMMARS.make;
-  if (/^(Dockerfile|\.gitignore|\.Renviron|\.editorconfig)$|\.toml$/.test(base)) return GRAMMARS.sh;
+  if (/^(Dockerfile|\.gitignore|\.gitattributes|\.Renviron|\.editorconfig)$|\.toml$/.test(base)) return GRAMMARS.sh;
   return null;
 }
 
@@ -2094,6 +2345,37 @@ function highlight(text, path) {
   return html.replace(/\n$/, "").split("\n").map((l) => `<span class="ln">${l}\n</span>`).join("");
 }
 
+/* ── one view at a time on small screens ─────────────────────────────────
+ * style.css uses the same widths. Wider windows ignore data-pane.
+ * ----------------------------------------------------------------------- */
+const narrow = matchMedia("(max-width: 860px)"), phone = matchMedia("(max-width: 560px)");
+let formScroll = 0;
+
+function setPane(name) {
+  const was = document.body.dataset.pane;
+  if (was === name) return;
+  if (was === "form") formScroll = scrollY;
+  document.body.dataset.pane = name;
+  $$(".panes button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pane === name)));
+  if (!narrow.matches) return;
+  if (name === "form") { scrollTo({ top: formScroll, behavior: "instant" }); return; }
+  $('.panes [data-pane="files"]').classList.remove("has-news");
+  $("#preview").classList.remove("show-file");
+  showInTree();
+}
+
+function initPanes() {
+  document.body.dataset.pane = "form";
+  $$(".panes button").forEach((b) => b.addEventListener("click", () => setPane(b.dataset.pane)));
+  $$("#cfgForm .sec").forEach((sec) => {
+    if (narrow.matches && sec.dataset.sec !== "project") sec.open = false;
+    // its heading sticks to the top, so closing it from far down would leave the page further on
+    $("summary", sec).addEventListener("click", () => {
+      if (narrow.matches && sec.open && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ behavior: "instant" });
+    });
+  });
+}
+
 /* ── live preview ────────────────────────────────────────────────────── */
 const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false, filter: "", follow: true };
 
@@ -2104,9 +2386,12 @@ const isOwn = (key) => key?.startsWith("own:");
 /* what a file says now: the user's own text, a hand edit, or the generated text */
 const textOf = (path) => edits[view.keys[path]] ?? view.files[path] ?? "";
 
+/* one letter would match every file, so code search starts at 2 */
+const hasText = (text) => view.filter.length > 1 && text.toLowerCase().includes(view.filter);
+
 function renderTree(added = [], updated = []) {
   const root = { dirs: {}, files: [] };
-  const shown = Object.keys(view.files).filter((p) => p.toLowerCase().includes(view.filter));
+  const shown = Object.keys(view.files).filter((p) => p.toLowerCase().includes(view.filter) || hasText(textOf(p)));
   shown.forEach((path) => {
     const parts = path.split("/"), file = parts.pop();
     let node = root;
@@ -2145,6 +2430,7 @@ function renderFile(before) {
     if (box.value !== text) box.value = text;
   } else {
     pre.innerHTML = highlight(text, view.selected);
+    if (hasText(text)) $$(".ln", pre).forEach((l) => l.classList.toggle("is-hit", hasText(l.textContent)));
     if (before !== undefined && before !== text) markChanges(pre, before, text);
     // a tab stop only when there is something to scroll with the keyboard
     pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
@@ -2242,15 +2528,20 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
     if (!$(".is-changed")) $("#fileView").scrollTop = 0;
   }
 
+  if (follow && (added.length || updated.length)) $('.panes [data-pane="files"]').classList.toggle("has-news", $("#cfgForm").offsetParent !== null);
+
   $("#slugEcho").textContent = c.slug;
   renderCount();
 
   // parts of the form that depend on other choices
   const shown = { crsFs: c.spatial, reportFields: c.quarto, htmlFields: c.quarto && ["html", "both"].includes(c.quartoFmt),
-    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr };
+    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr,
+    workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
+    envVarsField: c.rprofile, ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
+  $("#cranNote").textContent = c.rprofile || c.docker ? "Written to .Rprofile and the Dockerfile" : "Has no effect until .Rprofile or Dockerfile is on";
   Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
   Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
-    $(`#${t.id}`).closest(".opt").hidden = !$(`#${t.needs}`).checked;
+    $(`#${t.id}`).closest(".opt").hidden = !isMet(t);
   });
   const on = [...c.steps];
   $$("#stepList .step-row").forEach((row) => {
@@ -2258,6 +2549,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
     $(".st-num", row).textContent = step ? numPrefix(on.indexOf(step) + 1, c.numbering) : "off";
   });
 
+  renderStepInputs();
   renderSummaries(c);
   renderChecks(c);
   renderResets();
@@ -2276,7 +2568,8 @@ function findProblems(c) {
   const at = (id) => c.steps.findIndex((s) => s.id === id);
   const clean = at("cl"), dl = at("dl");
   const early = clean < 0 ? [] : c.steps.slice(0, clean)
-    .filter((s) => ["mod", "viz"].includes(s.id) || (isExample(c) && s.id !== "dl"));
+    .filter((s) => !s.from && (["mod", "viz"].includes(s.id) || (isExample(c) && s.id !== "dl")));
+  const lost = steps.find((s) => s.on && s.from && !stepById(c, s.id)?.from);
   const quoted = /["\\]/;
   const remotes = c.customPkgs.filter((p) => p.remote);
   const names = [...c.pkgs.map((p) => p.label), ...c.customPkgs.map((p) => p.lib)];
@@ -2296,6 +2589,12 @@ function findProblems(c) {
     [c.customVars.some((v) => !v.value), "#customVarList .cv-value", "A custom variable has no value, which is an R syntax error."],
     [dl > clean && clean >= 0, "#stepList input", "Clean runs before Download, so it has no raw data to read."],
     [early.length > 0, "#stepList input", `${early[0]?.title} runs before ${c.steps[clean]?.title}, which writes the data it reads.`],
+    [!!lost, `[data-step="${lost?.id}"] .st-from`, `${lost?.name || "A step"} reads from a step that is off or runs later, so it uses the clean data.`],
+    [c.cranRepo === "snapshot" && !c.cranDate, "#cranDate", "Pick a snapshot date. Until then, packages come from CRAN."],
+    [c.cranRepo === "snapshot" && c.cranDate > c.date, "#cranDate", "The snapshot date is in the future."],
+    [c.rprofile && c.envVars.some((v) => !/^[A-Za-z_]\w*$/.test(v)), "#envVars", "List environment variable names only, one per line. Values go in .Renviron.local."],
+    [c.github && c.ciPages && !publishesReport(c), "#ciPages", "Publishing needs a Quarto report in HTML format."],
+    [publishesReport(c), "#ciPages", "To publish the report, set Settings > Pages > Source to GitHub Actions in the new repository. Pages sites are public."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
     [c.docker && c.quarto && c.dockerBase === "r-ver", "#dockerBase", "rocker/r-ver does not include Quarto. Use rocker/tidyverse to render the report, or rocker/verse for PDF."],
     ...Object.keys(c.ownFiles).map((k) => ownPath(c, k)).filter((p) => p in generated)
@@ -2307,7 +2606,7 @@ function renderChecks(c) {
   const list = findProblems(c), box = $("#checks");
   box.hidden = !list.length;
   if (!list.length) box.open = false;
-  $("#checksCount").textContent = `${list.length} to check`;
+  $("#checksCount").textContent = list.length;
   $("#checksList").innerHTML = list
     .map(([, sel, msg]) => `<button type="button" data-goto="${escHtml(sel)}">${escHtml(msg)}</button>`).join("");
 }
@@ -2316,9 +2615,12 @@ function renderChecks(c) {
 function goTo(sel) {
   const el = $(sel);
   if (!el) return;
-  if ($("#findSetting").value) { $("#findSetting").value = ""; filterSettings(); }
+  setPane(el.closest("#cfgForm") ? "form" : "files");
+  clearFind();
   const sec = el.closest(".sec");
   if (sec) sec.open = true;
+  const row = el.closest(".step-row:not(.open)");
+  if (row && el.closest(".st-opts")) $("[data-note]", row).click();
   el.scrollIntoView({ block: "center" });
   el.focus({ preventScroll: true });
 }
@@ -2339,11 +2641,14 @@ function countChanges(sec) {
 }
 
 function renderResets() {
+  let total = 0;
   $$("#cfgForm .sec").forEach((sec) => {
     const n = countChanges(sec), btn = $("[data-reset]", sec);
+    total += n;
     btn.hidden = !n;
     btn.textContent = `Reset ${n} change${n === 1 ? "" : "s"}`;
   });
+  $("#changedBtn").textContent = total ? `Changed ${total}` : "Changed";
 }
 
 function resetSection(sec) {
@@ -2405,33 +2710,52 @@ function travel(by) {
 const UNITS = ".opt, .field, .pkg, [data-find]";
 let openBefore = null;
 
+let onlyChanged = false;
+
+function clearFind() {
+  if (!$("#findSetting").value && !onlyChanged) return;
+  $("#findSetting").value = "";
+  onlyChanged = false;
+  $("#changedBtn").setAttribute("aria-pressed", "false");
+  filterSettings();
+}
+
+/* whether a field, a list or the steps differ from a new project */
+function unitChanged(unit) {
+  if ($("#stepList", unit)) return !sameSteps();
+  if ($(".custom-list", unit)) return !!$(".custom-row", unit);
+  return $$("input, select, textarea", unit).some((el) => !isDefault(el));
+}
+
 function filterSettings() {
-  const query = $("#findSetting").value.trim().toLowerCase();
+  const query = $("#findSetting").value.trim().toLowerCase(), finding = !!query || onlyChanged;
   const secs = $$("#cfgForm .sec");
-  if (query && !openBefore) openBefore = secs.map((s) => s.open);
+  if (finding && !openBefore) openBefore = secs.map((s) => s.open);
   let hits = 0;
   secs.forEach((sec, i) => {
     const all = $("h3", sec).textContent.toLowerCase().includes(query);
     const units = $$(UNITS, sec).filter((u) => !u.parentElement.closest("[data-find]"));
-    let any = all;
+    let any = all && !onlyChanged;
     units.forEach((u) => {
       const text = `${u.textContent} ${u.title} ${u.dataset.find || ""}`.toLowerCase();
-      const hit = all || text.includes(query);
+      const hit = (all || text.includes(query)) && (!onlyChanged || unitChanged(u));
       u.classList.toggle("miss", !hit);
       if (hit && !u.closest("[hidden]")) any = true;
     });
     $$(".pkg-group", sec).forEach((g) => g.classList.toggle("miss", !$(".pkg:not(.miss, [hidden])", g)));
     sec.classList.toggle("miss", !any);
     if (any) hits++;
-    if (query) sec.open = any;
+    if (finding) sec.open = any;
     else if (openBefore) sec.open = openBefore[i];
   });
-  if (!query) openBefore = null;
-  $("#cfgForm").classList.toggle("finding", !!query);
+  if (!finding) openBefore = null;
+  $("#cfgForm").classList.toggle("finding", finding);
   $("#findNone").hidden = hits > 0;
+  $("#findNone").textContent = onlyChanged && !query ? "Every setting is at its default."
+    : "No setting matches that. Other CRAN packages can be added under Packages.";
   // the form got shorter, so a scrolled page could end up below the results
   const form = $("#cfgForm");
-  if (query && form.getBoundingClientRect().top < 0) form.scrollIntoView({ behavior: "instant" });
+  if (finding && form.getBoundingClientRect().top < 0) form.scrollIntoView({ behavior: "instant" });
 }
 
 function renderSummaries(c) {
@@ -2448,6 +2772,7 @@ function renderSummaries(c) {
     env: [`R ${c.rver}`, ...on("env")].join(", "),
     github: on("github").join(", ") || "Off",
     quality: on("quality").join(", ") || "Off",
+    readme: [...on("readme"), c.readmeExtra && "extra text"].filter(Boolean).join(", ") || "Basics only",
     sharing: [c.license === "none" ? "No license" : c.license, ...on("sharing")].join(", "),
     custom: extra ? `${extra} added` : "None",
   };
@@ -2523,7 +2848,42 @@ function syncSpatialPackages({ keep = false } = {}) {
 const markPreset = (name) =>
   $$(".preset").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === name)));
 
+/* the user's own starting point, kept in this browser */
+const MINE_KEY = "rpt-preset";
+
+function loadMine() {
+  try { return JSON.parse(localStorage.getItem(MINE_KEY)); } catch { return null; }
+}
+
+function renderMine() {
+  const has = !!loadMine();
+  $('[data-preset="mine"]').hidden = $("#dropPresetBtn").hidden = !has;
+}
+
+function saveMine() {
+  const { projName, description, edits: _, ...rest } = getFormState();
+  try {
+    localStorage.setItem(MINE_KEY, JSON.stringify(rest));
+  } catch {
+    showError("This browser doesn't allow saving. Export the setup as JSON instead.");
+    return;
+  }
+  renderMine();
+  markPreset("mine");
+}
+
+function applyMine() {
+  const mine = loadMine();
+  if (!mine) return;
+  const keep = { projName: $("#projName").value, description: $("#description").value };
+  $("#cfgForm").reset(); // settings newer than the saved setup get their defaults
+  applyFormState({ ...mine, ...keep });
+  markPreset("mine");
+  refreshPreview();
+}
+
 function applyPreset(name) {
+  if (name === "mine") { applyMine(); return; }
   const p = PRESETS[name];
   if (!p) return;
   $("#spatial").checked = p.spatial;
@@ -2585,6 +2945,7 @@ function initPreview() {
   $("#fileFilter").addEventListener("input", (e) => {
     view.filter = e.target.value.trim().toLowerCase();
     renderTree();
+    renderFile();
   });
   $("#followBtn").addEventListener("click", (e) => {
     view.follow = !view.follow;
@@ -2599,9 +2960,18 @@ function initPreview() {
     $$("button[aria-current]", tree).forEach((b) => b.removeAttribute("aria-current"));
     btn.setAttribute("aria-current", "true");
     view.editing = false;
+    $("#preview").classList.add("show-file");
     renderFile();
     $("#fileView").scrollTop = 0;
+    $(".is-hit")?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (phone.matches) $("#backBtn").focus({ preventScroll: true });
   });
+  $("#backBtn").addEventListener("click", () => {
+    $("#preview").classList.remove("show-file");
+    showInTree();
+    $("[aria-current]", tree)?.focus({ preventScroll: true });
+  });
+
   // toggle events don't bubble, so listen in the capture phase
   tree.addEventListener("toggle", (e) => {
     const dir = e.target.dataset.dir;
@@ -2640,6 +3010,7 @@ function initPreview() {
     skipped = skipped.includes(key) ? skipped.filter((k) => k !== key) : [...skipped, key];
     refreshPreview(); // the README tree lists only the files that are kept
   });
+  if (phone.matches) $("#wrapBtn").click();
 }
 
 /* R/ holds code that other scripts source, so files there don't load config.R */
@@ -2672,6 +3043,7 @@ function initNewFile() {
     view.keys[path] = `own:${ownKey(c, path)}`; // so the refresh keeps it selected
     view.editing = true;
     refreshPreview();
+    $("#preview").classList.add("show-file");
     $("#fileEdit").focus();
   });
 }
@@ -2710,6 +3082,10 @@ function initSteps() {
     const [i] = at(e);
     if (e.target.matches(".st-name")) steps[i].name = e.target.value;
     else if (e.target.matches(".st-note")) steps[i].note = e.target.value;
+    else if (e.target.matches(".st-from")) {
+      if (e.target.value) steps[i].from = e.target.value;
+      else delete steps[i].from;
+    }
     else {
       steps[i].on = e.target.checked;
       e.target.closest(".step-row").classList.toggle("off", !e.target.checked);
@@ -2720,12 +3096,11 @@ function initSteps() {
     if (!btn) return;
     const [i, id] = at(e);
     if ("note" in btn.dataset) {
-      const note = $(".st-note", btn.closest(".step-row"));
-      note.hidden = !note.hidden;
-      if (note.hidden) openNotes.delete(id);
-      else openNotes.add(id);
-      btn.setAttribute("aria-expanded", String(!note.hidden));
-      if (!note.hidden) note.focus();
+      const row = btn.closest(".step-row"), open = row.classList.toggle("open");
+      $(".st-opts", row).hidden = !open;
+      openNotes[open ? "add" : "delete"](id);
+      btn.setAttribute("aria-expanded", String(open));
+      if (open && !narrow.matches) $(".st-note", row).focus();
       return;
     }
     const [step] = steps.splice(i, 1);
@@ -2733,6 +3108,7 @@ function initSteps() {
       renderStepRows("#addStepBtn");
     } else {
       steps.splice(i + Number(btn.dataset.move), 0, step);
+      if (btn.closest(".open")) openNotes.add(id);
       renderStepRows();
       const row = $(`[data-step="${id}"]`, list);
       ($(`[data-move="${btn.dataset.move}"]:not(:disabled)`, row) || $("[data-move]:not(:disabled)", row)).focus();
@@ -2803,10 +3179,22 @@ function initTools() {
   $("#expandBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = true; }));
   $("#collapseBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = false; }));
 
+  renderMine();
+  $("#minePresetBtn").addEventListener("click", saveMine);
+  $("#dropPresetBtn").addEventListener("click", () => {
+    try { localStorage.removeItem(MINE_KEY); } catch { /* storage unavailable */ }
+    renderMine();
+  });
+
   const find = $("#findSetting");
   find.addEventListener("input", filterSettings);
   find.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { find.value = ""; filterSettings(); }
+  });
+  $("#changedBtn").addEventListener("click", (e) => {
+    onlyChanged = !onlyChanged;
+    e.currentTarget.setAttribute("aria-pressed", String(onlyChanged));
+    filterSettings();
   });
 }
 
@@ -2845,6 +3233,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initPersistence();
   initSteps();
   initTools();
+  initPanes();
   renderStepRows();
 
   // restore a previous setup: a share link wins over the autosave
