@@ -2,9 +2,8 @@
 
 A zero-install web app for **reproducible R pipelines**. Name and configure a
 project, then download it as a zip or push it straight to a new GitHub
-repository. 25+ toggles cover packages, pipeline style, containers, CI, and
-docs, so you can dial in exactly the amount of reproducibility rigor a
-project needs.
+repository. Settings cover packages, pipeline steps, folder names, figures, containers, CI,
+and docs, and you can edit any generated file before you download it.
 
 > **Live site:** https://noahweidig.github.io/r-proj-template/
 
@@ -15,7 +14,8 @@ project needs.
 Open the [site](https://noahweidig.github.io/r-proj-template/), fill in a few
 fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
 Docker/Dev Container toggles), and browse every generated file in the live
-preview. Then either:
+preview. Add, rename and reorder the pipeline steps, edit any file by hand, or
+leave files out. Undo covers all of it. Then either:
 
 - **Download zip**: built in your browser, nothing is uploaded.
 - **Create GitHub repo**: creates the repository (personal or organization) and
@@ -75,7 +75,7 @@ my-project/
 - **Docker / Dev Containers (optional)** — pin the OS + R version, or get a one-click VS Code / Codespaces environment.
 - **Optional CI** — a GitHub Action that runs the pipeline on push, with or without a lockfile.
 - **GitHub templates (optional)** — issue forms, PR template, Dependabot.
-- Custom packages, config variables, and folders — extend beyond the built-in catalogue.
+- Custom pipeline steps, folder names, packages, config variables, and folders.
 
 ## Developing the site
 
