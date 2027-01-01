@@ -11,7 +11,7 @@
 const API = "https://api.github.com";
 /* Both values are public. Until both are set, only the access-token form shows.
  * The exchange origin must also be in connect-src in index.html. */
-const OAUTH = { clientId: "Ov23lirdlVBoTj4vmF0f", exchange: "" };
+const OAUTH = { clientId: "Ov23lirdlVBoTj4vmF0f", exchange: "https://br-misty-fog-boqqcas0-ghlogin.compute.c-11.us-east-2.aws.neon.tech/" };
 const gh = {
   token: "", user: null, scopes: null,
   busy: false,
