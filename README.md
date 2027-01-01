@@ -16,7 +16,8 @@ fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
 Docker/Dev Container toggles), and browse every generated file in the live
 preview, which opens the file a setting changes and marks the changed lines. Add,
 rename, describe and reorder the pipeline steps, edit any file by hand, add your
-own files, or leave files out. Undo covers all of it. **Changed** lists only the
+own files, or leave files out. Undo covers all of it. **Go to** (Ctrl+K) finds any
+section, setting, file or action. **Changed** lists only the
 settings that differ from the defaults, and **More > Save as my starting point**
 keeps your setup in the browser for the next project. Starter scripts can be
 commented-out templates, headings only, or a working example that runs end to

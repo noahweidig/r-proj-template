@@ -426,7 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  $("#ghCliCopy").addEventListener("click", (e) => copyText($("#ghCli").textContent, e.currentTarget));
+  $("#ghCliCopy").addEventListener("click", (e) => copyText($("#ghCli").textContent, "Copied", e.currentTarget));
   $("#ghCliZip").addEventListener("click", () => {
     const o = publishOptions();
     saveZip({ ...o.c, ghRepo: ghRepoFor(o.owner, o.name) }).catch((e) => showError("Could not build the zip: " + e.message));

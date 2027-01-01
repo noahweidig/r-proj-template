@@ -44,7 +44,10 @@ When a catalogue or structure change lands, update the user-facing copy too:
 - No build step, no external runtime dependencies beyond the vendored JSZip /
   FileSaver, except `api.github.com` when the user publishes, and the
   `neon/ghlogin.mjs` function for GitHub login. Everything else runs client-side.
-- Icons are inline SVG (including the favicon) — no emoji glyphs, so rendering is
-  consistent across platforms.
+- Icons come from [Lucide](https://lucide.dev), except the GitHub mark. To add one,
+  copy its shapes into a `<symbol id="i-name">` at the top of `index.html`. Use it
+  with `<svg class="ic" aria-hidden="true"><use href="#i-name"/></svg>`, or
+  `icon("name")` in JavaScript. No emoji glyphs, so rendering is consistent across
+  platforms.
 - Styling is theme-aware through CSS custom properties; support both light and
   dark.

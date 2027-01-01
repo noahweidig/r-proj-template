@@ -255,9 +255,11 @@ function renderSave() {
 
 const savedOn = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
+const ACTION_ICONS = { open: "folder-open", duplicate: "copy-plus", archive: "archive", restore: "archive-restore", delete: "trash-2" };
+
 function projectRow(p) {
   const button = (act, label) =>
-    `<button type="button" class="btn btn-sm" data-act="${act}" aria-label="${label} ${escHtml(p.name)}">${label}</button>`;
+    `<button type="button" class="btn btn-sm" data-act="${act}" aria-label="${label} ${escHtml(p.name)}">${icon(ACTION_ICONS[act])}${label}</button>`;
   return `<li data-id="${escHtml(p.id)}"><div class="proj-info"><b>${escHtml(p.name)}</b>` +
     (p.description ? `<p>${escHtml(p.description)}</p>` : "") +
     `<small>Saved ${savedOn(p.updated_at)}</small></div><div class="tools">` +

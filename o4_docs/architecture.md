@@ -26,7 +26,7 @@ site/
 ├── account.js   # sign-in, saved projects, account deletion (the #projects view)
 ├── callback.*   # where GitHub returns after login; hands the code to the builder
 ├── theme.js     # sets the theme before first paint
-└── vendor/      # JSZip + FileSaver (client-side zipping/download)
+└── vendor/      # JSZip + FileSaver (client-side zipping/download), Lucide license
 ```
 
 ### How `app.js` is organised
@@ -65,6 +65,15 @@ site/
   same when a folder, step or numbering style is renamed.
 - `refreshPreview()` — shows the files in the file browser, autosaves, and
   records an undo step. With `follow`, it opens a file the change affected.
+- `.adv` — marks a setting that few projects change (`adv: true` in `TOGGLES`, or
+  the class in `index.html`). It stays behind **Show more settings** until it
+  differs from the default. `goTo()` reveals it.
+- `openGo()` — the **Go to** box (Ctrl+K). It reads sections, settings and files
+  from the page, so new ones appear without extra work. Add actions in
+  `goActions()`.
+- `pushView()` — records the open view on small screens, so the browser's back
+  button goes from a file to the list to the form.
+- `toast(text, undo)` — a short message, with an Undo button when `undo` is given.
 - `downloadZip()` — zips `buildFiles` output and triggers the download.
 
 ### How `github.js` publishes
