@@ -763,8 +763,9 @@ function genConfig(c) {
   L.push(...(c.quietLibs ? ["suppressPackageStartupMessages({", ...calls.map((l) => "  " + l), "})"] : calls));
   // requireNamespace() is how renv finds a package that is never attached
   if (installed.length) {
+    const note = (p) => (c.pkgComments && p.comment ? ` # ${p.comment}` : "");
     L.push("", "# Installed but not attached. Call these as pkg::function().",
-      ...installed.map((p) => `invisible(requireNamespace("${p.lib}", quietly = TRUE))${c.pkgComments && p.comment ? ` # ${p.comment}` : ""}`));
+      ...installed.map((p) => `invisible(requireNamespace("${p.lib}", quietly = TRUE))${note(p)}`));
   }
 
   const hasConflicted = c.pkgs.some((p) => p.id === "conflicted");
@@ -2503,6 +2504,11 @@ function showInTree() {
   if (at.top < box.top || at.bottom > box.bottom) tree.scrollTop += at.top - box.top - tree.clientHeight / 2;
 }
 
+/* a dot on the Files button when a setting changed a file out of sight */
+function markNews(changed) {
+  if (changed && $("#cfgForm").offsetParent) $('.panes [data-pane="files"]').classList.add("has-news");
+}
+
 /* `reveal`: open the first file that this change added. `tag` groups typing in
  * one field into one undo step. `follow`: when the open file did not change,
  * open one that did. */
@@ -2528,7 +2534,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
     if (!$(".is-changed")) $("#fileView").scrollTop = 0;
   }
 
-  if (follow && (added.length || updated.length)) $('.panes [data-pane="files"]').classList.toggle("has-news", $("#cfgForm").offsetParent !== null);
+  if (follow) markNews(added.length + updated.length);
 
   $("#slugEcho").textContent = c.slug;
   renderCount();
