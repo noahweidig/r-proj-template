@@ -9,7 +9,7 @@
 /* ── icons ───────────────────────────────────────────────────────────────
  * Lucide icons, drawn from the <symbol> list at the top of index.html.
  * ----------------------------------------------------------------------- */
-const icon = (name, cls = "") => `<svg class="ic${cls && ` ${cls}`}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
 /* ── package catalogue ────────────────────────────────────────────────────
  * This is the order packages are written to config.R. `here` comes first so
@@ -2516,8 +2516,8 @@ function initPanes() {
   document.body.dataset.pane = "form";
   $$(".panes button").forEach((b) => b.addEventListener("click", () => {
     // a second tap on Files goes back to the list
-    if (b.dataset.pane === "files" && document.body.dataset.pane === "files") { if (phone.matches) showFileList(); return; }
-    setPane(b.dataset.pane);
+    if (b.dataset.pane !== document.body.dataset.pane) setPane(b.dataset.pane);
+    else if (b.dataset.pane === "files" && phone.matches) showFileList();
   }));
   addEventListener("popstate", ({ state }) => {
     setPane(state?.pane || "form", { push: false });
@@ -2558,7 +2558,7 @@ function fileIcon(name) {
   if (/\.(R|qmd)$/.test(name)) return "file-code";
   if (/\.(md|bib|txt)$/i.test(name)) return "file-text";
   if (/\.(csv|tsv)$/i.test(name)) return "file-spreadsheet";
-  if (/^LICENSE/.test(name)) return "scale";
+  if (name.startsWith("LICENSE")) return "scale";
   if (/^(Makefile|Dockerfile)$/.test(name)) return "terminal";
   return /^\.|\.(ya?ml|json|toml|cff|Rproj)$|^DESCRIPTION$/.test(name) ? "file-cog" : "file";
 }
@@ -2846,7 +2846,8 @@ function renderAdvanced() {
     const n = extra.reduce((sum, el) => sum + (el.matches(".row") ? $$(".field", el).length : 1), 0);
     btn.hidden = !n;
     btn.setAttribute("aria-expanded", String(all));
-    btn.innerHTML = icon(all ? "chevron-up" : "chevron-down") + (all ? "Show fewer settings" : `Show ${n} more setting${n === 1 ? "" : "s"}`);
+    const more = `Show ${n} more ${n === 1 ? "setting" : "settings"}`;
+    btn.innerHTML = icon(all ? "chevron-up" : "chevron-down") + (all ? "Show fewer settings" : more);
   });
 }
 
@@ -2868,7 +2869,7 @@ function initSectionFeet() {
     const foot = document.createElement("div"), next = secs[i + 1];
     foot.className = "sec-foot";
     foot.innerHTML = '<button type="button" class="linkish" data-more></button><button type="button" class="linkish" data-reset></button>' +
-      `<button type="button" class="btn btn-sm" data-next>${next ? `Next: ${shortName(next)}` : "See the files"}${icon("arrow-right")}</button>`;
+      `<button type="button" class="btn btn-sm" data-next>${next ? "Next: " + shortName(next) : "See the files"}${icon("arrow-right")}</button>`;
     $("[data-more]", foot).addEventListener("click", () => showMore(sec, !sec.classList.contains("all")));
     $("[data-reset]", foot).addEventListener("click", () => resetSection(sec));
     $("[data-next]", foot).addEventListener("click", () => {
@@ -3240,7 +3241,10 @@ function applyMine() {
   presetToast("mine");
 }
 
-const presetToast = (name) => toast(`${$(`[data-preset="${name}"] b`).textContent} starting point applied`, undoLast);
+function presetToast(name) {
+  const label = $(`[data-preset="${name}"] b`).textContent;
+  toast(`${label} starting point applied`, undoLast);
+}
 
 function applyPreset(name) {
   if (name === "mine") { applyMine(); return; }
@@ -3278,7 +3282,7 @@ function resetForm() {
  * Finds sections, settings, files and actions. Each entry is
  * { kind, icon, label, note, run }.
  * ----------------------------------------------------------------------- */
-const go = { items: [], shown: [], at: 0 };
+const go = { items: [], shown: [] };
 const clickOn = (id) => () => $(id).click();
 
 function goSections() {
@@ -3353,27 +3357,21 @@ function goSearch(query) {
   }).map((i) => [rank(i), i]).sort((a, b) => a[0] - b[0]).slice(0, 30).map(([, i]) => i);
 }
 
+function goRow(item, i, query) {
+  const head = !query && item.kind !== go.shown[i - 1]?.kind ? `<p>${item.kind}</p>` : "";
+  const note = escHtml([query && item.kind, item.note].filter(Boolean).join(", "));
+  const small = note && `<small>${note}</small>`;
+  return `${head}<button type="button" data-at="${i}">${icon(item.icon)}<span><b>${escHtml(item.label)}</b>${small}</span></button>`;
+}
+
 function renderGo() {
   const query = $("#goInput").value.trim();
   go.shown = goSearch(query);
-  go.at = 0;
-  const row = (item, i) => {
-    const head = !query && item.kind !== go.shown[i - 1]?.kind ? `<p role="presentation">${item.kind}</p>` : "";
-    const note = [query && item.kind, item.note].filter(Boolean).join(", ");
-    return `${head}<div role="option" id="go-${i}" data-at="${i}">${icon(item.icon)}<span><b>${escHtml(item.label)}</b>` +
-      `${note ? `<small>${escHtml(note)}</small>` : ""}</span></div>`;
-  };
-  $("#goList").innerHTML = go.shown.map(row).join("") || '<p role="presentation">Nothing matches that.</p>';
+  const n = go.shown.length;
+  $("#goList").innerHTML = go.shown.map((item, i) => goRow(item, i, query)).join("");
   $("#goList").scrollTop = 0;
-  markGo(0);
-}
-
-function markGo(at) {
-  go.at = at;
-  $$("#goList [role=option]").forEach((el, i) => el.setAttribute("aria-selected", String(i === at)));
-  const el = $(`#go-${at}`);
-  $("#goInput").setAttribute("aria-activedescendant", el ? el.id : "");
-  if (at) el?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  $("#goCount").textContent = n ? `${n} ${n === 1 ? "result" : "results"}` : "Nothing matches that.";
+  $("#goCount").classList.toggle("unseen", n > 0);
 }
 
 function openGo() {
@@ -3398,10 +3396,14 @@ function initGo() {
   $("#goClose").addEventListener("click", () => box.close());
   box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
   input.addEventListener("input", renderGo);
-  input.addEventListener("keydown", (e) => {
-    const n = go.shown.length, by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (by && n) { e.preventDefault(); markGo((go.at + by + n) % n); }
-    if (e.key === "Enter") { e.preventDefault(); runGo(go.at); }
+  // Enter in the box runs the first result. The arrows move from the box into the list
+  box.addEventListener("keydown", (e) => {
+    const rows = $$("button", list), by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (by) {
+      e.preventDefault();
+      (rows[rows.indexOf(document.activeElement) + by] || input).focus();
+    }
+    if (e.key === "Enter" && e.target === input) { e.preventDefault(); runGo(0); }
     if (e.key === "Escape") { e.preventDefault(); box.close(); } // the first press would only clear the text
   });
   list.addEventListener("click", (e) => {
@@ -3769,7 +3771,8 @@ function initPersistence() {
     copyText(`${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`, "Link copied"));
   $("#copyAllBtn").addEventListener("click", () => {
     const files = Object.entries(buildFiles(readConfig())).filter(([path]) => !isKeep(path));
-    copyText(files.map(([path, text]) => `## ${path}\n\n\`\`\`\`\n${text.trimEnd()}\n\`\`\`\`\n`).join("\n"), `${files.length} files copied`);
+    const text = files.map(([path, body]) => `## ${path}\n\n\`\`\`\`\n${body.trimEnd()}\n\`\`\`\`\n`).join("\n");
+    void copyText(text, `${files.length} files copied`);
   });
 
   $("#exportCfgBtn").addEventListener("click", () => {

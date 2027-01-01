@@ -420,8 +420,9 @@
   </footer>
 
   <dialog id="goDialog" class="go" aria-label="Go to">
-    <div class="go-head"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="goInput" type="search" placeholder="Section, setting, file or action" aria-label="Go to a section, setting, file or action" role="combobox" aria-expanded="true" aria-controls="goList" aria-autocomplete="list" autocomplete="off" autocapitalize="none" spellcheck="false" /><button type="button" id="goClose" class="icon-btn" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div id="goList" role="listbox" aria-label="Results"></div>
+    <div class="go-head"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="goInput" type="search" placeholder="Section, setting, file or action" aria-label="Go to a section, setting, file or action" autocomplete="off" autocapitalize="none" spellcheck="false" /><button type="button" id="goClose" class="icon-btn" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <output id="goCount" class="unseen"></output>
+    <div id="goList"></div>
   </dialog>
 
   <div id="toast" class="toast" hidden><output id="toastText"></output><button type="button" id="toastUndo" class="linkish"><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button></div>

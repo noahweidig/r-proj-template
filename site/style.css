@@ -96,7 +96,6 @@ h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.04; letter-spacing:
 .sec > summary { display: flex; align-items: center; gap: 14px; padding: 15px 2px; cursor: pointer; list-style: none; }
 .sec > summary::-webkit-details-marker { display: none; }
 .sec > summary .chev { align-self: center; color: var(--dim); }
-h3 { display: flex; align-items: center; gap: 10px; }
 h3 .ic { color: var(--blue); }
 .form:not(.finding) .sec:not(.all) .adv:not(.hot) { display: none; }
 .sec-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
@@ -105,7 +104,7 @@ h3 .ic { color: var(--blue); }
 [data-next] { display: none; }
 .found { animation: found 1.6s ease-out; }
 @keyframes found { from { background: color-mix(in srgb, var(--yellow) 55%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--yellow) 55%, transparent); } }
-h3 { flex: none; font-size: 1.08rem; }
+h3 { flex: none; display: flex; align-items: center; gap: 10px; font-size: 1.08rem; }
 .sec-sum { flex: 1; text-align: right; font-size: .9rem; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sec-body { display: grid; gap: 14px; padding: 2px 2px 22px; }
 .sec-body > .btn { justify-self: start; }
@@ -264,8 +263,8 @@ fieldset.pkg-group { margin: 0; padding: 0; border: 0; }
 .panes .has-news::after { content: ""; position: absolute; top: 9px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
 
 /* go to */
-.go-top { display: flex; align-items: center; gap: 8px; min-height: 38px; margin-right: 6px; padding: 4px 10px; border: 1px solid rgb(255 255 255 / .45); border-radius: 9px; background: rgb(255 255 255 / .12); color: #fff; cursor: pointer; }
-.go-top:hover { background: rgb(255 255 255 / .22); }
+.go-top { display: flex; align-items: center; gap: 8px; min-height: 38px; margin-right: 6px; padding: 4px 10px; border: 1px solid rgb(255 255 255 / .45); border-radius: 9px; background: none; color: #fff; cursor: pointer; }
+.go-top:hover { border-color: #fff; }
 kbd { padding: 1px 6px; border-radius: 5px; background: rgb(255 255 255 / .18); font: 600 .78rem/1.5 var(--mono); }
 .go { width: min(600px, calc(100vw - 24px)); max-height: none; margin-top: 10vh; padding: 0; overflow: clip; }
 .go[open] { display: flex; flex-direction: column; max-height: 75vh; max-height: 75dvh; }
@@ -275,9 +274,14 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(255 255 255 / .18); 
 #goInput::-webkit-search-cancel-button { display: none; }
 #goList { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 6px; }
 #goList p { padding: 10px 10px 4px; font-size: .86rem; font-weight: 600; color: var(--dim); }
-#goList [role="option"] { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
-#goList [role="option"]:hover { background: var(--soft); }
-#goList [role="option"][aria-selected="true"] { background: var(--tint); }
+#goList button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 5px 10px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+#goList button:hover { background: var(--soft); }
+.go:has(#goInput:focus) #goList [data-at="0"], #goList button:focus { background: var(--tint); }
+#goList button:focus-visible { outline-offset: -3px; }
+#goCount { padding: 14px 16px; color: var(--dim); }
+#goCount.unseen { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+#goList:empty { padding: 0; }
+#goList span { min-width: 0; }
 #goList .ic { color: var(--blue); }
 #goList b { font-weight: 600; overflow-wrap: anywhere; }
 #goList small { display: block; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
