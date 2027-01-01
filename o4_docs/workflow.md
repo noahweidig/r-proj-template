@@ -24,6 +24,8 @@ Most changes touch what the scaffolder *emits*. The workflow is:
    and the root `README.md` if the structure or catalogue changed.
 4. Sanity-check the JS: `for f in site/*.js neon/*.mjs; do node --check "$f"; done`.
 5. Preview locally and click **Download** to inspect the generated zip.
+6. If you changed `exampleCode`, generate a project with **Starter code** set to
+   **Working example** and run `make all` and `targets::tar_make()` in it.
 
 ## Deploy
 

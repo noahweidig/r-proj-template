@@ -34,8 +34,14 @@ site/
 - `PACKAGES` — the package catalogue (order = load order in `R/config.R`).
 - `TOGGLES` — every on/off option, grouped; rendered into the form.
 - `PRESETS` — named starting points that patch the form.
-- `steps`, `edits`, `skipped` — setup that has no form field of its own: the
-  pipeline step list, hand-edited files, and files left out.
+- `steps`, `edits`, `skipped`, `ownFiles` — setup that has no form field of its
+  own: the pipeline step list, hand-edited files, files left out, and files the
+  user added. `ownKey()` stores an added file under a folder token such as
+  `{scripts}/helpers.R`, so it follows a folder rename.
+- `exampleCode(c)` — the R code behind the "Working example" starter, shared by
+  the scripts, `R/functions.R` and the report.
+- `findProblems(c)` — settings that are allowed but fail later, listed next to
+  the download button. Add a row there when an option has a precondition.
 - `readConfig()` — reads the form into a plain config object `c`.
 - `gen*()` functions — one per generated file (`genConfig`, `genReadme`,
   `genMakefile`, `genTargetsFile`, …). Each returns file **text**.
@@ -47,7 +53,7 @@ site/
 - `fileKey()` — the name `edits` and `skipped` are stored under. It stays the
   same when a folder, step or numbering style is renamed.
 - `refreshPreview()` — shows the files in the file browser, autosaves, and
-  records an undo step.
+  records an undo step. With `follow`, it opens a file the change affected.
 - `downloadZip()` — zips `buildFiles` output and triggers the download.
 
 ### How `github.js` publishes
