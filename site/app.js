@@ -17,6 +17,7 @@ const CHECK_SVG =
 const UP_SVG = `<svg ${SVG_ATTRS}><path d="m6 15 6-6 6 6"/></svg>`;
 const DOWN_SVG = `<svg ${SVG_ATTRS}><path d="m6 9 6 6 6-6"/></svg>`;
 const DOTS_SVG = `<svg ${SVG_ATTRS}><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`;
+const RESET_SVG = `<svg ${SVG_ATTRS}><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>`;
 const X_SVG =
   `<svg ${SVG_ATTRS}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
@@ -58,6 +59,9 @@ const PACKAGES = [
   { id: "tmap",      comment: "thematic maps",              spatial: true, group: "Spatial" },
 ].map((p) => ({ ...p, label: p.id }));
 
+/* catalogue packages that are installed without library() */
+let installOnly = new Set();
+
 /* ── on/off options ──────────────────────────────────────────────────────
  * Rendered into [data-toggles="<group>"]. `id` is also the saved-state key.
  * ----------------------------------------------------------------------- */
@@ -78,6 +82,7 @@ const TOGGLES = {
     { id: "qToc", label: "Table of contents", hint: "Lists the headings at the start", on: true, needs: "useQuarto" },
     { id: "qNumber", label: "Numbered headings", hint: "1, 1.1, 1.2 and so on", needs: "useQuarto" },
     { id: "qEcho", label: "Show code", hint: "Prints each chunk's code in the report", needs: "useQuarto" },
+    { id: "qDark", label: "Dark mode switch", hint: "HTML only. Readers can change to a dark theme", needs: "useQuarto" },
     { id: "qFold", label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
     { id: "qWarn", label: "Show warnings", hint: "Prints R warnings and messages in the report", needs: "useQuarto" },
     { id: "qBib", label: "References", hint: "Adds references.bib and a bibliography", needs: "useQuarto" },
@@ -92,6 +97,8 @@ const TOGGLES = {
   github: [
     { id: "useGithub", label: "Git and CI", hint: ".gitignore and a GitHub Actions workflow", on: true },
     { id: "ciRun", label: "Run the pipeline in CI", hint: "Off keeps the install, lint and test steps", on: true, needs: "useGithub" },
+    { id: "ciPR", label: "Check pull requests", hint: "Off runs CI on pushes only", on: true, needs: "useGithub" },
+    { id: "ciSkipDocs", label: "Skip text-only changes", hint: "No run when a commit changes only Markdown files", needs: "useGithub" },
     { id: "ciWeekly", label: "Scheduled run", hint: "Catches packages that break between commits", needs: "useGithub" },
     { id: "ciArtifacts", label: "Keep CI outputs", hint: "Attaches figures and tables to each run", needs: "ciRun" },
     { id: "ciPages", label: "Publish the report", hint: "Puts the HTML report on GitHub Pages", needs: "useGithub" },
@@ -112,6 +119,7 @@ const TOGGLES = {
   readme: [
     { id: "rdBadges", label: "Badges", hint: "R version, CI, license and tools", on: true },
     { id: "rdTree", label: "Project structure", hint: "A folder tree with notes", on: true },
+    { id: "rdRun", label: "How to run it", hint: "Commands for each way to run the pipeline", on: true },
     { id: "rdReqs", label: "Requirements", hint: "What to install first", on: true },
   ],
   sharing: [
@@ -465,6 +473,59 @@ function parsePackages(text) {
   return [...new Set(names)].filter((n) => /^[A-Za-z][\w.]*$|^[\w.-]+\/[\w.-]+(@[\w./-]+)?$/.test(n));
 }
 
+const BASE_PACKAGES = new Set(["base", "compiler", "datasets", "graphics", "grDevices", "grid", "methods", "parallel", "splines", "stats", "stats4", "tcltk", "tools", "utils"]);
+
+/* packages used in one file: [name, whether the code attaches it] */
+function packagesInFile(name, text) {
+  let found;
+  if (/^Package:/m.test(text) || name === "DESCRIPTION") {
+    const fields = [...text.matchAll(/^(Depends|Imports|Suggests):((?:.*\n?)(?:[ \t]+.*\n?)*)/gm)];
+    found = fields.flatMap(([, field, list]) => list.split(",").map((x) => [x.replace(/\(.*/s, "").trim(), field === "Depends"]));
+  } else {
+    const code = text.replace(/^\s*#(?!\|).*$/gm, "");
+    found = [...code.matchAll(/\b(?:library|require)\(\s*["']?([\w.]+)/g)].map((m) => [m[1], true])
+      .concat([...code.matchAll(/\b([A-Za-z][\w.]*):::?[\w.`]/g)].map((m) => [m[1], false]));
+  }
+  return found.filter(([n]) => /^[A-Za-z][\w.]*$/.test(n) && n !== "R" && !BASE_PACKAGES.has(n));
+}
+
+/* selects a package in the grid, or adds a row for it. Returns false if it was there already */
+function addPackage(name, load = true) {
+  const chip = $(`#pkgGrid input[value="${CSS.escape(name)}"]`);
+  if (chip && !chip.closest("[hidden]")) {
+    if (chip.checked) return false;
+    chip.checked = true;
+    installOnly[load ? "delete" : "add"](name);
+    return true;
+  }
+  if (readCustomPackages().some((p) => p.name === name)) return false;
+  addPkgRow(name, "", load);
+  return true;
+}
+
+async function readPackageFiles(files) {
+  const found = new Map();
+  for (const file of files) {
+    packagesInFile(file.name, await file.text()).forEach(([n, load]) => found.set(n, load || !!found.get(n)));
+  }
+  const added = [...found].filter(([n, load]) => addPackage(n, load)).length, known = found.size - added;
+  const were = added === 1 ? "package" : "packages";
+  $("#readPkgMsg").textContent = found.size
+    ? `Added ${added} ${were}.${known ? ` ${known} already selected.` : ""}` : "No packages found in those files.";
+  if (!added) return;
+  markPreset(null);
+  refreshPreview({ follow: true });
+}
+
+/* one chip per selected package; off means installed but not attached */
+function renderAttach(c) {
+  const box = $("#attachList"), ids = c.pkgs.map((p) => p.id);
+  if ($$("input", box).map((i) => i.value).join() !== ids.join()) {
+    box.innerHTML = ids.map((id) => `<label class="pkg"><input type="checkbox" value="${id}" checked /><code>${id}</code></label>`).join("");
+  }
+  $$("input", box).forEach((i) => { i.checked = !installOnly.has(i.value); });
+}
+
 function addAuthorRow(name = "", email = "", orcid = "") {
   const row = document.createElement("div");
   row.className = "custom-row";
@@ -502,6 +563,7 @@ const FIELD_IDS = [
   "starter", "scriptHeader", "ignoreExtra",
   "workers", "tarError", "tarWorkers", "qTocDepth", "figPalette", "figLegend", "cranRepo", "cranDate", "envVars",
   "ciFreq", "ciTimeout", "lfsPatterns", "readmeExtra",
+  "conflictPrefs", "qSections", "qTocSide", "pdfPaper", "pdfFont", "pdfMargin", "rWarn", "rprofileExtra", "aptPkgs", "ciBranch", "licHolder",
 ];
 
 function getFormState() {
@@ -511,6 +573,7 @@ function getFormState() {
   state.customVars    = readCustomVars();
   state.customFolders = readCustomFolders();
   state.customPkgs    = readCustomPackages();
+  state.installOnly = [...installOnly];
   state.steps   = steps.map((s) => ({ ...s }));
   state.coauthors = readCoauthors();
   state.ownFiles  = { ...ownFiles };
@@ -535,6 +598,7 @@ function applyFormState(state) {
   if (Array.isArray(state.pkgIds)) {
     $$("#pkgGrid input").forEach((i) => { i.checked = state.pkgIds.includes(i.value); });
   }
+  installOnly = new Set((Array.isArray(state.installOnly) ? state.installOnly : []).filter((id) => PACKAGES.some((p) => p.id === id)));
   syncSpatialPackages({ keep: Array.isArray(state.pkgIds) });
   document.getElementById("customVarList").innerHTML = "";
   document.getElementById("customFolderList").innerHTML = "";
@@ -594,7 +658,7 @@ function readConfig() {
   // keep catalogue order, drop spatial pkgs when not a spatial project
   const pkgs = PACKAGES.filter(
     (p) => chosen.includes(p.id) && (spatial || !p.spatial)
-  );
+  ).map((p) => ({ ...p, lib: p.id, load: !installOnly.has(p.id) }));
   const lead = { name: $("#author").value.trim(), email: $("#email").value.trim(), orcid: $("#orcid").value.trim() };
   const authors = [lead, ...readCoauthors()];
   return {
@@ -622,6 +686,19 @@ function readConfig() {
     qEcho:     $("#qEcho").checked,
     qFold:     $("#qFold").checked,
     qEmbed:    $("#qEmbed").checked,
+    qDark:     $("#qDark").checked,
+    qTocSide:  $("#qTocSide").value,
+    qSections: lines("#qSections"),
+    pdf: { paper: $("#pdfPaper").value, font: $("#pdfFont").value, margin: num("pdfMargin") },
+    conflictPrefs: lines("#conflictPrefs"),
+    rWarn:     $("#rWarn").value,
+    rprofileExtra: $("#rprofileExtra").value.trim(),
+    aptPkgs:   $("#aptPkgs").value.split(/[\s,]+/).filter(Boolean),
+    ciPR:      $("#ciPR").checked,
+    ciSkipDocs: $("#ciSkipDocs").checked,
+    ciBranch:  $("#ciBranch").value.split(/[\s,]+/).filter(Boolean),
+    licHolder: $("#licHolder").value.trim(),
+    rdRun:     $("#rdRun").checked,
     plotTheme: $("#plotTheme").value,
     plotBase:  num("plotBase"),
     fig: { ext: $("#figFormat").value, width: num("figWidth"), height: num("figHeight"), dpi: Math.round(num("figDpi")) },
@@ -756,11 +833,12 @@ function genConfig(c) {
     "# Packages ----",
     "# Loaded in order; `here` first so project paths are available immediately.",
   ];
-  const cp = c.customPkgs.filter((p) => p.load), installed = c.customPkgs.filter((p) => !p.load);
-  const w = Math.max(...c.pkgs.map((p) => p.label.length), ...cp.map((p) => p.lib.length), 1);
-  const calls = [...c.pkgs.map((p) => [p.label, p.comment]), ...cp.map((p) => [p.lib, p.comment])]
+  const all = [...c.pkgs, ...c.customPkgs];
+  const attached = all.filter((p) => p.load), installed = all.filter((p) => !p.load);
+  const w = Math.max(...attached.map((p) => p.lib.length), 1);
+  const calls = attached.map((p) => [p.lib, p.comment])
     .map(([name, note]) => (c.pkgComments && note ? `library(${pad(name + ")", w + 1)}  # ${note}` : `library(${name})`));
-  L.push(...(c.quietLibs ? ["suppressPackageStartupMessages({", ...calls.map((l) => "  " + l), "})"] : calls));
+  L.push(...(c.quietLibs && calls.length ? ["suppressPackageStartupMessages({", ...calls.map((l) => "  " + l), "})"] : calls));
   // requireNamespace() is how renv finds a package that is never attached
   if (installed.length) {
     const note = (p) => (c.pkgComments && p.comment ? ` # ${p.comment}` : "");
@@ -768,8 +846,7 @@ function genConfig(c) {
       ...installed.map((p) => `invisible(requireNamespace("${p.lib}", quietly = TRUE))${note(p)}`));
   }
 
-  const hasConflicted = c.pkgs.some((p) => p.id === "conflicted");
-  const hasTidy = c.pkgs.some((p) => p.id === "tidyverse");
+  const hasConflicted = hasPkg(c, "conflicted"), hasTidy = hasPkg(c, "tidyverse");
   if (hasConflicted) {
     L.push(
       "",
@@ -782,9 +859,10 @@ function genConfig(c) {
         'conflicts_prefer(dplyr::lag)',
         'conflicts_prefer(dplyr::select)'
       );
-    } else {
+    } else if (!c.conflictPrefs.length) {
       L.push("# e.g. conflicts_prefer(stats::filter)");
     }
+    L.push(...c.conflictPrefs.map((f) => `conflicts_prefer(${f})`));
   }
   const d = projDirs(c);
   L.push(
@@ -852,7 +930,8 @@ function rHeader(c, filename, description) {
  * dataset that ships with R (airquality) or sf (North Carolina counties).
  * "blank": section headings only.
  * ----------------------------------------------------------------------- */
-const hasPkg = (c, id) => c.pkgs.some((p) => p.id === id);
+/* whether config.R attaches a catalogue package, so scripts can use its functions */
+const hasPkg = (c, id) => c.pkgs.some((p) => p.id === id && p.load);
 const isExample = (c) => c.starter === "example";
 const exampleIsSpatial = (c) => c.spatial && hasPkg(c, "sf");
 
@@ -1005,10 +1084,19 @@ function genVizScript(c) {
 function qmdFormatBlock(c) {
   const fmt = c.quartoFmt;
   const common = [...(c.qToc ? ["    toc: true"] : []), ...(c.qNumber ? ["    number-sections: true"] : [])];
-  const html = ["  html:", ...common, ...(c.qToc ? [`    toc-depth: ${c.qTocDepth}`] : []), `    code-fold: ${c.qFold}`,
-    ...(c.qEmbed ? ["    embed-resources: true"] : []), `    theme: ${c.qTheme}`];
-  const block = (name) => (common.length ? [`  ${name}:`, ...common] : [`  ${name}: default`]);
-  const pdf = block("pdf"), docx = block("docx");
+  const html = ["  html:", ...common, ...(c.qToc ? [`    toc-depth: ${c.qTocDepth}`] : []),
+    ...(c.qToc && c.qTocSide !== "right" ? [`    toc-location: ${c.qTocSide}`] : []), `    code-fold: ${c.qFold}`,
+    ...(c.qEmbed ? ["    embed-resources: true"] : []), 
+    ...(c.qDark ? ["    theme:", `      light: ${c.qTheme === "darkly" ? "cosmo" : c.qTheme}`, "      dark: darkly"] : [`    theme: ${c.qTheme}`])];
+  const block = (name, extra = []) => {
+    const body = [...common, ...extra];
+    return body.length ? [`  ${name}:`, ...body] : [`  ${name}: default`];
+  };
+  const pdf = block("pdf", [
+    ...(c.pdf.paper ? [`    papersize: ${c.pdf.paper}`] : []),
+    ...(c.pdf.font ? [`    fontsize: ${c.pdf.font}`] : []),
+    ...(c.pdf.margin ? ["    geometry:", `      - margin=${c.pdf.margin}in`] : []),
+  ]), docx = block("docx");
   switch (fmt) {
     case "pdf":  return ["format:", ...pdf];
     case "docx": return ["format:", ...docx];
@@ -1067,6 +1155,7 @@ function genQmd(c) {
     ...qmdChunk(c, `# knitr::include_graphics(file.path(OUT_FIGURES, "${figFile(c)}"))`,
       ["library(ggplot2)", ...exampleCode(c).plot, "p"]), "```",
     "",
+    ...c.qSections.flatMap((h) => [`## ${h.replace(/^#+\s*/, "")}`, "", ""]),
     ...(c.qBib ? ["## References", "", "Cite an entry in `references.bib` with its key, such as @R-base.", "", "::: {#refs}", ":::", ""] : []),
   ].join("\n");
 }
@@ -1124,8 +1213,17 @@ function genReadme(c, paths) {
     ...(c.steps.some((s) => s.note)
       ? ["## Steps", "", ...c.steps.map((s) => `- \`${s.file}\`: ${s.note || s.help}`), ""] : []),
     ...(isExample(c) ? [`The starter code runs on ${exampleData(c)}. Replace it with your own analysis.`, ""] : []),
-    "## Workflow", "", "Run scripts in numbered order:", ""
   );
+  if (c.rdRun) L.push(...readmeWorkflow(c));
+  if (c.rdReqs) L.push(...readmeRequirements(c), "");
+  if (c.readmeExtra) L.push(c.readmeExtra, "");
+  L.push("## License", "");
+  L.push(c.license === "none" ? "Unlicensed." : `${c.license}${isKept(c, "LICENSE") ? " — see [LICENSE](LICENSE)" : ""}`, "");
+  return L.join("\n");
+}
+
+function readmeWorkflow(c) {
+  const L = ["## Workflow", "", "Run scripts in numbered order:", ""];
   if (useMake(c) && isKept(c, "Makefile")) {
     L.push("```sh", "make all          # run the whole pipeline", "```", "");
   }
@@ -1153,11 +1251,7 @@ function genReadme(c, paths) {
       "GitHub Codespace) for a fully pre-configured, reproducible R environment —",
       "no local R install required.", "");
   }
-  if (c.rdReqs) L.push(...readmeRequirements(c), "");
-  if (c.readmeExtra) L.push(c.readmeExtra, "");
-  L.push("## License", "");
-  L.push(c.license === "none" ? "Unlicensed." : `${c.license}${isKept(c, "LICENSE") ? " — see [LICENSE](LICENSE)" : ""}`, "");
-  return L.join("\n");
+  return L;
 }
 
 function readmeRequirements(c) {
@@ -1236,7 +1330,7 @@ function genLicense(c) {
   if (c.license === "MIT") {
     return [
       "MIT License", "",
-      `Copyright (c) ${year()} ${c.author}`, "",
+      `Copyright (c) ${year()} ${c.licHolder || c.author}`, "",
       "Permission is hereby granted, free of charge, to any person obtaining a copy",
       'of this software and associated documentation files (the "Software"), to deal',
       "in the Software without restriction, including without limitation the rights",
@@ -1259,10 +1353,11 @@ function genLicense(c) {
     "Apache-2.0": "https://www.apache.org/licenses/LICENSE-2.0.txt",
     "GPL-3.0":    "https://www.gnu.org/licenses/gpl-3.0.txt",
     "CC-BY-4.0":  "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+    "CC0-1.0":    "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
   }[c.license];
   return [
     `${c.license} License`, "",
-    `Copyright (c) ${year()} ${c.author}`, "",
+    ...(c.license === "CC0-1.0" ? [] : [`Copyright (c) ${year()} ${c.licHolder || c.author}`, ""]), // CC0 gives up copyright
     `This project is licensed under the ${c.license} license.`,
     `Replace this file with the full license text from:`,
     `  ${url}`, "",
@@ -1467,9 +1562,7 @@ function genTargetsFunctions(c) {
 
 function genTargetsFile(c) {
   const names = targetNames(c);
-  const pkgList = c.pkgs.map((p) => `"${p.label}"`)
-    .concat(c.customPkgs.filter((p) => p.load).map((p) => `"${p.lib}"`))
-    .join(", ");
+  const pkgList = [...c.pkgs, ...c.customPkgs].filter((p) => p.load).map((p) => `"${p.lib}"`).join(", ");
   const L = [
     "# =============================================================================",
     "# _targets.R",
@@ -1582,6 +1675,7 @@ function genRprofile(c) {
     "  stringsAsFactors = FALSE,",
     "  scipen = 999,",
     '  warnPartialMatchArgs = TRUE,',
+    ...(c.rWarn ? [`  warn = ${c.rWarn}, # ${c.rWarn === "1" ? "show warnings as they happen" : "turn warnings into errors"}`] : []),
     ...(c.cranRepo === "snapshot" && c.cranDate
       ? [`  # CRAN as it was on ${c.cranDate}`, `  repos = c(CRAN = "${cranUrl(c)}")`]
       : ["  # CI sets RSPM to a mirror with prebuilt binaries", `  repos = c(CRAN = Sys.getenv("RSPM", "${cranUrl(c)}"))`]),
@@ -1599,7 +1693,8 @@ function genRprofile(c) {
     'if (interactive()) {',
     `  message("Project: ${c.name}  |  R ", getRversion())`,
     "}",
-    ""
+    "",
+    ...(c.rprofileExtra ? ["# Project-specific", c.rprofileExtra, ""] : [])
   );
   return L.join("\n");
 }
@@ -1635,6 +1730,7 @@ function genDockerfile(c) {
       "    libgeos-dev libproj-dev libudunits2-dev \\"
     );
   }
+  if (c.aptPkgs.length) L.push(`    ${c.aptPkgs.join(" ")} \\`);
   L.push(
     "    && rm -rf /var/lib/apt/lists/*",
     "",
@@ -1847,7 +1943,9 @@ function ciRunLines(c, script) {
   ];
 }
 
-const ciBranches = (c) => [...new Set(["main", "master", c.branch].filter(Boolean))].join(", ");
+/* a name with a wildcard needs quotes in YAML */
+const ciBranches = (c) => [...new Set([...(c.ciBranch.length ? c.ciBranch : ["main", "master"]), c.branch].filter(Boolean))]
+  .map((b) => (/^[\w./-]+$/.test(b) ? b : JSON.stringify(b))).join(", ");
 
 /* the steps that get R, the packages and Quarto ready */
 function ciInstall(c, version) {
@@ -1899,12 +1997,14 @@ function genCI(c) {
   const rs = { release: ["release"], min: [c.rver], both: [c.rver, "release"] }[c.ciR];
   const matrix = os.length > 1 || rs.length > 1;
   const single = c.ciR === "min" ? `"${c.rver}"` : "";
+  const skipDocs = c.ciSkipDocs ? ['    paths-ignore: ["**.md"]'] : [];
   const steps = [
     "name: pipeline", "",
     "on:",
     "  push:",
     `    branches: [${ciBranches(c)}]`,
-    "  pull_request:",
+    ...skipDocs,
+    ...(c.ciPR ? ["  pull_request:", ...skipDocs] : []),
     "  workflow_dispatch:",
     ...(c.ciWeekly ? ["  schedule:", `    - cron: "${CI_CRON[c.ciFreq] || CI_CRON.weekly}"`] : []), "",
     "permissions:",
@@ -2001,7 +2101,7 @@ function genPublish(c) {
 const genGitattributes = (c) => ["# Git LFS", ...c.lfs.map((p) => `${p.replace(/\s/g, "[[:space:]]")} filter=lfs diff=lfs merge=lfs -text`), ""].join("\n");
 
 /* DESCRIPTION has its own names for licenses */
-const DCF_LICENSE = { "MIT": "MIT + file LICENSE", "Apache-2.0": "Apache License (>= 2)", "GPL-3.0": "GPL-3", "CC-BY-4.0": "CC BY 4.0" };
+const DCF_LICENSE = { "MIT": "MIT + file LICENSE", "Apache-2.0": "Apache License (>= 2)", "GPL-3.0": "GPL-3", "CC-BY-4.0": "CC BY 4.0", "CC0-1.0": "CC0" };
 
 function genDescription(c) {
   const pkg = c.slug.replace(/[^A-Za-z0-9]+/g, ".").replace(/^[^A-Za-z]+/, "");
@@ -2167,7 +2267,7 @@ function genCodeOfConduct(c) {
 }
 
 function genZenodo(c) {
-  const licMap = { "MIT": "MIT", "Apache-2.0": "Apache-2.0", "GPL-3.0": "GPL-3.0-only", "CC-BY-4.0": "CC-BY-4.0" };
+  const licMap = { "MIT": "MIT", "Apache-2.0": "Apache-2.0", "GPL-3.0": "GPL-3.0-only", "CC-BY-4.0": "CC-BY-4.0", "CC0-1.0": "CC0-1.0" };
   const creators = c.authors.map((a) => {
     const { given, family } = splitName(a.name);
     return { name: given ? `${family}, ${given}` : a.name, ...(a.orcid ? { orcid: a.orcid } : {}) };
@@ -2303,7 +2403,8 @@ function checkForm(c) {
   setPane("form");
   el.closest("details").open = true;
   if (el.type === "text") el.setAttribute("aria-invalid", "true");
-  el.focus();
+  el.scrollIntoView({ block: "center", behavior: "instant" });
+  el.focus({ preventScroll: true });
   showError(msg);
   return false;
 }
@@ -2343,8 +2444,39 @@ function highlight(text, path) {
     }
   }
   html += escHtml(text.slice(at));
-  return html.replace(/\n$/, "").split("\n").map((l) => `<span class="ln">${l}\n</span>`).join("");
+  return html.replace(/\n$/, "").split("\n")
+    .map((l) => `<span class="ln${/[=-]{30,}(<\/span>)?$/.test(l) ? " is-rule" : ""}">${l}\n</span>`).join("");
 }
+
+/* line by line: [" ", "-" or "+", text]. A longest common subsequence, after
+ * the matching start and end are set aside */
+function diffLines(before, after) {
+  const a = before.split("\n"), b = after.split("\n");
+  let head = 0, tail = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  while (tail < a.length - head && tail < b.length - head && a.at(-1 - tail) === b.at(-1 - tail)) tail++;
+  const x = a.slice(head, a.length - tail), y = b.slice(head, b.length - tail);
+  const same = (list) => list.map((l) => [" ", l]);
+  const mid = [];
+  if (x.length * y.length > 4e6) mid.push(...x.map((l) => ["-", l]), ...y.map((l) => ["+", l])); // too long to compare
+  else {
+    const len = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1));
+    for (let i = x.length - 1; i >= 0; i--) {
+      for (let j = y.length - 1; j >= 0; j--) len[i][j] = x[i] === y[j] ? len[i + 1][j + 1] + 1 : Math.max(len[i + 1][j], len[i][j + 1]);
+    }
+    let i = 0, j = 0;
+    while (i < x.length || j < y.length) {
+      if (i < x.length && j < y.length && x[i] === y[j]) { mid.push([" ", x[i++]]); j++; }
+      else if (i < x.length && (j === y.length || len[i + 1][j] >= len[i][j + 1])) mid.push(["-", x[i++]]);
+      else mid.push(["+", y[j++]]);
+    }
+  }
+  return [...same(a.slice(0, head)), ...mid, ...same(a.slice(a.length - tail))];
+}
+
+const DIFF_CLASS = { "-": " is-del", "+": " is-add", " ": "" };
+const diffHtml = (before, after) => diffLines(before, after)
+  .map(([kind, l]) => `<span class="ln${DIFF_CLASS[kind]}">${kind} ${escHtml(l)}\n</span>`).join("");
 
 /* ── one view at a time on small screens ─────────────────────────────────
  * style.css uses the same widths. Wider windows ignore data-pane.
@@ -2378,7 +2510,7 @@ function initPanes() {
 }
 
 /* ── live preview ────────────────────────────────────────────────────── */
-const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false, filter: "", follow: true };
+const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false, filter: "", follow: true, diff: false };
 
 const byName = (a, b) => a.localeCompare(b);
 const isKeep = (p) => p.endsWith(".gitkeep");
@@ -2429,6 +2561,9 @@ function renderFile(before) {
   box.hidden = !view.editing;
   if (view.editing) {
     if (box.value !== text) box.value = text;
+  } else if (view.diff && key in edits && !out) {
+    pre.innerHTML = diffHtml(view.files[view.selected], text);
+    $(".is-del, .is-add", pre)?.scrollIntoView({ block: "center", behavior: "instant" });
   } else {
     pre.innerHTML = highlight(text, view.selected);
     if (hasText(text)) $$(".ln", pre).forEach((l) => l.classList.toggle("is-hit", hasText(l.textContent)));
@@ -2437,6 +2572,7 @@ function renderFile(before) {
     pre.tabIndex = pre.scrollHeight > pre.clientHeight || pre.scrollWidth > pre.clientWidth ? 0 : -1;
   }
   pre.classList.toggle("is-out", out);
+  pre.classList.toggle("is-diff", view.diff && key in edits && !out);
   renderFileTools(key, out);
 }
 
@@ -2451,6 +2587,8 @@ function renderFileTools(key, out) {
     ? "Left out of the download and the repository."
     : "Edited by hand. Settings no longer change this file.";
   $("#revertBtn").hidden = out || !edited;
+  $("#diffBtn").hidden = out || !edited || view.editing;
+  $("#diffBtn").textContent = view.diff ? "Hide changes" : "Show changes";
 }
 
 function markChanges(pre, before, text) {
@@ -2526,7 +2664,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
   const old = view.selected;
   view.selected = paths.find((p) => view.keys[p] === oldKey) || "R/config.R";
   if (view.follow) view.selected = fileToShow(reveal ? added : [], follow ? updated : []);
-  if (view.keys[view.selected] !== oldKey) view.editing = false;
+  if (view.keys[view.selected] !== oldKey) view.editing = view.diff = false;
   renderTree(added, follow ? updated : []);
   renderFile(follow ? before.get(view.keys[view.selected]) : undefined);
   if (view.selected !== old) {
@@ -2541,9 +2679,11 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
 
   // parts of the form that depend on other choices
   const shown = { crsFs: c.spatial, reportFields: c.quarto, htmlFields: c.quarto && ["html", "both"].includes(c.quartoFmt),
-    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr,
-    workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
-    envVarsField: c.rprofile, ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
+    ciFields: c.github, ignoreField: c.github, dockerFields: c.docker, aptField: c.docker, styleFields: c.lintr || c.air, nameStyleField: c.lintr,
+    conflictField: hasPkg(c, "conflicted"), attachGroup: c.pkgs.length > 0, tocSideField: c.qToc,
+    pdfFields: c.quarto && ["pdf", "both"].includes(c.quartoFmt), holderField: !["none", "CC0-1.0"].includes(c.license),
+    rprofileFields: c.rprofile, workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
+    ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
   $("#cranNote").textContent = c.rprofile || c.docker ? "Written to .Rprofile and the Dockerfile" : "Has no effect until .Rprofile or Dockerfile is on";
   Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
   Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
@@ -2555,6 +2695,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
     $(".st-num", row).textContent = step ? numPrefix(on.indexOf(step) + 1, c.numbering) : "off";
   });
 
+  renderAttach(c);
   renderStepInputs();
   renderSummaries(c);
   renderChecks(c);
@@ -2587,7 +2728,7 @@ function findProblems(c) {
     [c.authors.some((a) => a.orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(a.orcid)), "#orcid", "An ORCID should look like 0000-0002-1825-0097."],
     [!/^\d+\.\d+(\.\d+)?$/.test(c.rver), "#rversion", "The R version should look like 4.3 or 4.3.2."],
     [c.spatial && !(/^\d+$/.test(c.crsProj) && /^\d+$/.test(c.crsGeo)), "#crsProj", "An EPSG code is a number, such as 5070."],
-    [c.spatial && !hasPkg(c, "sf"), '#pkgGrid input[value="sf"]', "The spatial scripts use sf, which is not selected."],
+    [c.spatial && !hasPkg(c, "sf"), '#pkgGrid input[value="sf"]', "The spatial scripts use sf, which is not selected or not attached."],
     [!!twice, "#customPkgList .cp-name", `${twice} is listed twice.`],
     [c.customPkgs.some((p) => !/^[A-Za-z][\w.]*$/.test(p.lib)), "#customPkgList .cp-name", "A package name can contain only letters, numbers and dots."],
     [c.renv && remotes.length > 0, "#customPkgList .cp-name", "renv::init() looks for packages on CRAN. Run the renv::install() line in renv/README.md first."],
@@ -2601,6 +2742,9 @@ function findProblems(c) {
     [c.rprofile && c.envVars.some((v) => !/^[A-Za-z_]\w*$/.test(v)), "#envVars", "List environment variable names only, one per line. Values go in .Renviron.local."],
     [c.github && c.ciPages && !publishesReport(c), "#ciPages", "Publishing needs a Quarto report in HTML format."],
     [publishesReport(c), "#ciPages", "To publish the report, set Settings > Pages > Source to GitHub Actions in the new repository. Pages sites are public."],
+    [hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f)), "#conflictPrefs", "Write each preferred function as package::function."],
+    [c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p)), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
+    [c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b)), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
     [c.docker && c.quarto && c.dockerBase === "r-ver", "#dockerBase", "rocker/r-ver does not include Quarto. Use rocker/tidyverse to render the report, or rocker/verse for PDF."],
     ...Object.keys(c.ownFiles).map((k) => ownPath(c, k)).filter((p) => p in generated)
@@ -2631,6 +2775,44 @@ function goTo(sel) {
   el.focus({ preventScroll: true });
 }
 
+/* ── the strip of section names ──────────────────────────────────────── */
+function initJump() {
+  const strip = $("#jump"), secs = $$("#cfgForm .sec");
+  strip.innerHTML = secs.map((s) =>
+    `<button type="button" data-jump="${s.dataset.sec}">${s.dataset.short || $("h3", s).textContent}</button>`).join("");
+  strip.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-jump]");
+    if (!btn) return;
+    const sec = $(`[data-sec="${btn.dataset.jump}"]`);
+    sec.open = true;
+    sec.scrollIntoView({ behavior: "instant" });
+    $("summary", sec).focus({ preventScroll: true });
+    mark(sec);
+  });
+  const mark = (sec) => {
+    const btn = $(`[data-jump="${sec.dataset.sec}"]`, strip);
+    if (btn.hasAttribute("aria-current")) return;
+    $("[aria-current]", strip)?.removeAttribute("aria-current");
+    btn.setAttribute("aria-current", "true");
+    strip.scrollTo({ left: btn.offsetLeft - (strip.clientWidth - btn.offsetWidth) / 2, behavior: "instant" });
+  };
+  let queued = false;
+  const sync = () => {
+    queued = false;
+    if (!strip.offsetParent) return;
+    const edge = strip.getBoundingClientRect().bottom + 24;
+    const shown = secs.filter((s) => !s.classList.contains("miss"));
+    const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const here = atEnd && shown.at(-1)?.getBoundingClientRect().top < innerHeight ? null
+      : shown.filter((s) => s.getBoundingClientRect().top <= edge).at(-1) || shown[0];
+    if (here) mark(here);
+  };
+  const head = strip.parentElement; // it grows when its buttons wrap
+  new ResizeObserver(() => $("#cfgForm").style.setProperty("--head", `${head.offsetHeight}px`)).observe(head);
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(sync); } }, { passive: true });
+  sync();
+}
+
 /* ── resetting one section ───────────────────────────────────────────── */
 const SECTION_LISTS = { project: "#coauthorList", packages: "#customPkgList", custom: "#customVarList, #customFolderList" };
 const sectionFields = (sec) => $$("input[id], select[id], textarea[id], #pkgGrid input", sec);
@@ -2643,29 +2825,59 @@ const sameSteps = () => JSON.stringify(steps) === JSON.stringify(defaultSteps())
 
 function countChanges(sec) {
   const rows = SECTION_LISTS[sec.dataset.sec] ? $$(SECTION_LISTS[sec.dataset.sec], sec).reduce((n, l) => n + l.children.length, 0) : 0;
-  return sectionFields(sec).filter((el) => !isDefault(el)).length + rows + (sec.dataset.sec === "pipeline" && !sameSteps() ? 1 : 0);
+  return sectionFields(sec).filter((el) => !isDefault(el)).length + rows + (sec.dataset.sec === "packages" ? $$("#attachList input:not(:checked)").length : 0) + (sec.dataset.sec === "pipeline" && !sameSteps() ? 1 : 0);
+}
+
+/* fields that start with a value or are a list get their own reset button */
+const hasOwnReset = (el) => el.tagName === "SELECT" || !!el.defaultValue;
+
+function initFieldResets() {
+  $$("#cfgForm .sec .field").forEach((field) => {
+    const el = $("input[id], select[id], textarea[id]", field);
+    if (!el || !hasOwnReset(el)) return;
+    const name = $("span", field).textContent.trim();
+    el.setAttribute("aria-label", name); // keeps the button out of the field's name
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "icon-btn field-reset";
+    btn.hidden = true;
+    btn.innerHTML = RESET_SVG;
+    btn.setAttribute("aria-label", `Reset ${name}`);
+    btn.title = "Back to the default";
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      setDefault(el);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.focus();
+    });
+    field.append(btn);
+  });
 }
 
 function renderResets() {
   let total = 0;
+  $$(".field-reset").forEach((btn) => { btn.hidden = isDefault($("input, select, textarea", btn.parentElement)); });
   $$("#cfgForm .sec").forEach((sec) => {
     const n = countChanges(sec), btn = $("[data-reset]", sec);
     total += n;
     btn.hidden = !n;
     btn.textContent = `Reset ${n} change${n === 1 ? "" : "s"}`;
+    $(`[data-jump="${sec.dataset.sec}"]`).classList.toggle("has-changes", n > 0);
   });
   $("#changedBtn").textContent = total ? `Changed ${total}` : "Changed";
 }
 
+function setDefault(el) {
+  if (el.type === "checkbox") el.checked = el.defaultChecked;
+  else if (el.tagName === "SELECT") el.selectedIndex = Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
+  else el.value = el.defaultValue;
+}
+
 function resetSection(sec) {
-  sectionFields(sec).forEach((el) => {
-    if (el.type === "checkbox") el.checked = el.defaultChecked;
-    else if (el.tagName === "SELECT") el.selectedIndex = Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
-    else el.value = el.defaultValue;
-  });
+  sectionFields(sec).forEach(setDefault);
   const lists = SECTION_LISTS[sec.dataset.sec];
   if (lists) $$(lists, sec).forEach((l) => { l.innerHTML = ""; });
-  if (sec.dataset.sec === "packages") syncSpatialPackages();
+  if (sec.dataset.sec === "packages") { installOnly.clear(); syncSpatialPackages(); }
   if (sec.dataset.sec === "pipeline") { steps = defaultSteps(); openNotes.clear(); renderStepRows(); }
   markPreset(null);
   refreshPreview({ follow: true });
@@ -2750,6 +2962,7 @@ function filterSettings() {
     });
     $$(".pkg-group", sec).forEach((g) => g.classList.toggle("miss", !$(".pkg:not(.miss, [hidden])", g)));
     sec.classList.toggle("miss", !any);
+    $(`[data-jump="${sec.dataset.sec}"]`).hidden = !any;
     if (any) hits++;
     if (finding) sec.open = any;
     else if (openBefore) sec.open = openBefore[i];
@@ -2896,6 +3109,7 @@ function applyPreset(name) {
   $("#runner").value = p.runner;
   $("#numbering").value = p.numbering;
   Object.entries(p.flags).forEach(([id, val]) => { $(`#${id}`).checked = val; });
+  installOnly.clear();
   $$("#pkgGrid input").forEach((input) => { input.checked = p.pkgs.includes(input.value); });
   syncSpatialPackages({ keep: true });
   markPreset(name);
@@ -2904,6 +3118,7 @@ function applyPreset(name) {
 
 function resetForm() {
   $("#cfgForm").reset();
+  installOnly.clear();
   syncSpatialPackages();
   markPreset(null);
   ["#customVarList", "#customFolderList", "#customPkgList", "#coauthorList"].forEach((id) => { $(id).innerHTML = ""; });
@@ -2959,19 +3174,28 @@ function initPreview() {
   });
   initNewFile();
   initDivider();
-  tree.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-path]");
-    if (!btn) return;
+  const openRow = (btn) => {
     view.selected = btn.dataset.path;
     $$("button[aria-current]", tree).forEach((b) => b.removeAttribute("aria-current"));
     btn.setAttribute("aria-current", "true");
-    view.editing = false;
+    view.editing = view.diff = false;
     $("#preview").classList.add("show-file");
     renderFile();
     $("#fileView").scrollTop = 0;
     $(".is-hit")?.scrollIntoView({ block: "center", behavior: "instant" });
+  };
+  tree.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-path]");
+    if (!btn) return;
+    openRow(btn);
     if (phone.matches) $("#backBtn").focus({ preventScroll: true });
   });
+  // the next or previous file in the order of the list, round to the start
+  [["#prevFileBtn", -1], ["#nextFileBtn", 1]].forEach(([id, by]) => $(id).addEventListener("click", () => {
+    const rows = $$("button[data-path]", tree), at = rows.findIndex((b) => b.dataset.path === view.selected);
+    if (rows.length) openRow(rows[(Math.max(at, by < 0 ? 0 : -1) + by + rows.length) % rows.length]);
+  }));
+  $("#diffBtn").addEventListener("click", () => { view.diff = !view.diff; renderFile(); });
   $("#backBtn").addEventListener("click", () => {
     $("#preview").classList.remove("show-file");
     showInTree();
@@ -3171,17 +3395,19 @@ function initTools() {
     const text = e.clipboardData.getData("text"), names = parsePackages(text);
     if (names.length < 2 && !/\(/.test(text)) return;
     e.preventDefault();
-    const have = new Set(readCustomPackages().map((p) => p.name));
     const row = e.target.closest(".custom-row");
-    names.forEach((n) => {
-      const chip = $(`#pkgGrid input[value="${CSS.escape(n)}"]`);
-      if (chip && !chip.closest("[hidden]")) chip.checked = true;
-      else if (!have.has(n)) addPkgRow(n);
-    });
+    names.forEach((n) => addPackage(n));
     if (names.length && !e.target.value) row.remove();
     markPreset(null);
     refreshPreview({ follow: true });
   });
+  $("#readPkgBtn").addEventListener("click", () => $("#readPkgFile").click());
+  $("#readPkgFile").addEventListener("change", async (e) => {
+    await readPackageFiles([...e.target.files]);
+    e.target.value = "";
+  });
+  // runs before the form's own input handler, which refreshes the preview
+  $("#attachList").addEventListener("input", (e) => installOnly[e.target.checked ? "delete" : "add"](e.target.value));
   $("#expandBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = true; }));
   $("#collapseBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = false; }));
 
@@ -3196,6 +3422,14 @@ function initTools() {
   find.addEventListener("input", filterSettings);
   find.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { find.value = ""; filterSettings(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || $("#builder").hidden || $("dialog[open]") ||
+      e.target.closest("textarea, select, input:not([type=checkbox])")) return;
+    e.preventDefault();
+    setPane("form");
+    find.focus();
+    find.select();
   });
   $("#changedBtn").addEventListener("click", (e) => {
     onlyChanged = !onlyChanged;
@@ -3234,6 +3468,8 @@ function initPersistence() {
 document.addEventListener("DOMContentLoaded", () => {
   renderToggles();
   renderPackages();
+  initFieldResets();
+  initJump();
   initTheme();
   initPreview();
   initPersistence();
@@ -3254,7 +3490,7 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("input", (e) => {
     const el = e.target;
-    if (el.id === "importCfgFile" || el.id === "findSetting") return;
+    if (el.type === "file" || el.id === "findSetting") return;
     if (el.value) el.removeAttribute("aria-invalid");
     if (el.id === "spatial") syncSpatialPackages();
     if (el.id === "useRenv" && el.checked) $("#useUvr").checked = false;

@@ -42,6 +42,12 @@ site/
   `resolveSteps()` drops it when that step is off or runs later.
 - `setPane()` — below 860px the page shows the form or the files, never both
   (`body[data-pane]`). Call `setPane("form")` before you focus a form field.
+- `initJump()` — the strip of section names. Below 860px it sticks alone and the
+  rest of the form heading scrolls away. Add `data-short` to a section whose
+  heading is too long for it.
+- `installOnly` — catalogue packages that are installed but not attached.
+  `hasPkg(c, id)` is true only for attached ones, so use it before you write a
+  bare function call.
 - `saveMine()` / `applyMine()` — the user's own starting point, in `localStorage`.
 - `exampleCode(c)` — the R code behind the "Working example" starter, shared by
   the scripts, `R/functions.R` and the report.
