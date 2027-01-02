@@ -654,7 +654,7 @@ function readData(spatial) {
   const typed = $("#dataUrl").value.trim();
   const dataUrl = /^https?:\/\/[^\s"'\\]+$/.test(typed) ? typed : "";
   const fileName = (v) => v.trim().replace(/[^\w.-]+/g, "_").replace(/^[._-]+/, "");
-  const fromUrl = dataUrl && fileName(dataUrl.replace(/[?#].*$/, "").split("/").slice(3).pop() || "");
+  const fromUrl = dataUrl && fileName(dataUrl.split(/[?#]/)[0].split("/").slice(3).pop() || "");
   const zipFile = /\.zip$/i.test(fromUrl) ? fromUrl : ""; // rawFile is then a file inside it
   const named = zipFile || !/\.\w+$/.test(fromUrl) ? "" : fromUrl;
   return {
@@ -994,8 +994,8 @@ function downloadLines(c) {
 function extraPackages(c) {
   const calls = [isExample(c) ? "" : readRaw(c), readClean(c)];
   const named = calls.filter((x) => x.includes("::")).map((x) => x.split("::")[0]);
-  const have = [...c.pkgs.map((p) => p.label), ...c.customPkgs.map((p) => p.lib)];
-  return [...new Set([...named, ...c.steps.flatMap((s) => s.pkgs)])].filter((p) => !have.includes(p));
+  const have = new Set([...c.pkgs.map((p) => p.label), ...c.customPkgs.map((p) => p.lib)]);
+  return [...new Set([...named, ...c.steps.flatMap((s) => s.pkgs)])].filter((p) => !have.has(p));
 }
 
 /* a call on one line, or one argument per line when that is too long: the same
