@@ -74,6 +74,11 @@ site/
 - `pushView()` — records the open view on small screens, so the browser's back
   button goes from a file to the list to the form.
 - `toast(text, undo)` — a short message, with an Undo button when `undo` is given.
+- `readRaw()`, `readClean()`, `writeClean()` — the R code that reads and writes the
+  data files. `READERS` picks the function from the file's ending.
+- `extraPackages()` — packages that one step or one data format needs. They go in
+  DESCRIPTION, CI and the Dockerfile. `R/config.R` does not load them.
+- `nextSteps()` — the commands shown after a download.
 - `downloadZip()` — zips `buildFiles` output and triggers the download.
 
 ### How `github.js` publishes

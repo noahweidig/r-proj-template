@@ -21,10 +21,13 @@ section, setting, file or action. **Changed** lists only the
 settings that differ from the defaults, and **More > Save as my starting point**
 keeps your setup in the browser for the next project. Starter scripts can be
 commented-out templates, headings only, or a working example that runs end to
-end. **Find in my files** selects the packages your existing scripts use, and each
+end. Give a **download URL**, a raw file name and a clean data
+format, and the scripts get matching download, read and write code. Each step can
+load packages that only it needs. **Find in my files** selects the packages your existing scripts use, and each
 package can be loaded with `library()` or only installed. The page also lists settings that would fail later. Then either:
 
-- **Download zip**: built in your browser, nothing is uploaded.
+- **Download zip**: built in your browser, nothing is uploaded. **Next steps** then
+  lists the commands to install, run and commit the project.
 - **Create GitHub repo**: creates the repository (personal or organization) and
   pushes the project as one commit, with topics, CI and README badges set up.
   Connect with a GitHub login (once [configured](o4_docs/workflow.md#github-login))
