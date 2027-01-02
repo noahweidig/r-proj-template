@@ -234,6 +234,9 @@ function stepName(raw, fallback) {
   return /^\d/.test(s) || R_RESERVED.test(s) ? `step_${s}` : s;
 }
 
+const PKG_NAME = /^[A-Za-z][\w.]*$/;
+const stepPkgs = (s) => (s.pkgs || "").split(/[\s,]+/).filter(Boolean);
+
 /* the steps that are on, with every name the generators need */
 function resolveSteps(numbering) {
   const names = new Set(["config", "functions"]); // would overwrite files when the folder is R/
@@ -251,6 +254,7 @@ function resolveSteps(numbering) {
       title: b?.name === name ? b.title : words[0].toUpperCase() + words.slice(1),
       note: s.note.trim(),
       from: active.slice(0, i).some((x) => x.id === s.from) ? s.from : "", // "" is the clean data
+      pkgs: stepPkgs(s).filter((p) => PKG_NAME.test(p)),
       help: s.note.trim() || (b?.name === name ? b.help : `Run ${name}`),
     };
   });
@@ -280,7 +284,7 @@ function renderStepRows(focus) {
   $("#stepList").innerHTML = steps.map((s, i) => {
     const b = BUILTIN_STEPS[s.id];
     const label = escHtml(s.name || b?.name || "new step");
-    const open = !!s.note || !!s.from || openNotes.has(s.id);
+    const open = !!s.note || !!s.from || !!s.pkgs || openNotes.has(s.id);
     return `<li class="step-row${s.on ? "" : " off"}${open ? " open" : ""}" data-step="${escHtml(s.id)}">` +
       `<span class="st-grip" title="Drag to reorder" aria-hidden="true">${icon("grip-vertical")}</span>` +
       `<span class="opt"><input type="checkbox" class="st-on"${s.on ? " checked" : ""} aria-label="Include ${label}" /></span>` +
@@ -291,6 +295,7 @@ function renderStepRows(focus) {
       (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${icon("x")}</button>`) + "</span>" +
       `<button type="button" class="icon-btn st-more" data-note aria-expanded="${open}" aria-label="Options for ${label}" title="Options">${icon("settings-2")}</button>` +
       `<div class="st-opts"${open ? "" : " hidden"}><input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description" />` +
+      `<label class="st-reads"><span>Packages</span><input type="text" class="st-pkgs" value="${escHtml(s.pkgs)}" maxlength="200" placeholder="Used only in this step" autocapitalize="none" spellcheck="false" /></label>` +
       (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) + "</div></li>";
   }).join("");
   $("#addStepBtn").disabled = steps.length >= MAX_STEPS;
@@ -317,6 +322,7 @@ function readSavedSteps(saved) {
   const out = saved.slice(0, MAX_STEPS)
     .filter((s) => s && /^\w{1,20}$/.test(s.id) && s.id !== "rpt" && !seen.has(s.id) && seen.add(s.id))
     .map((s) => ({ id: s.id, name: String(s.name ?? "").slice(0, 60), on: s.on !== false, note: String(s.note ?? "").slice(0, 200),
+      ...(s.pkgs ? { pkgs: String(s.pkgs).slice(0, 200) } : {}),
       ...(typeof s.from === "string" && /^\w{1,20}$/.test(s.from) && !BUILTIN_STEPS[s.id] ? { from: s.from } : {}) }));
   return out.concat(defaultSteps().filter((s) => !seen.has(s.id)).map((s) => ({ ...s, on: false })));
 }
@@ -555,6 +561,7 @@ const FIELD_IDS = [
   "workers", "tarError", "tarWorkers", "qTocDepth", "figPalette", "figLegend", "cranRepo", "cranDate", "envVars",
   "ciFreq", "ciTimeout", "lfsPatterns", "readmeExtra",
   "conflictPrefs", "qSections", "qTocSide", "pdfPaper", "pdfFont", "pdfMargin", "rWarn", "rprofileExtra", "aptPkgs", "ciBranch", "licHolder",
+  "dataUrl", "rawFile", "cleanFmt",
 ];
 
 function getFormState() {
@@ -642,6 +649,21 @@ function num(id) {
 /* the filled-in lines of a text box */
 const lines = (sel) => $(sel).value.split("\n").map((l) => l.trim()).filter(Boolean);
 
+/* where the raw data comes from, and the data file names */
+function readData(spatial) {
+  const typed = $("#dataUrl").value.trim();
+  const dataUrl = /^https?:\/\/[^\s"'\\]+$/.test(typed) ? typed : "";
+  const fileName = (v) => v.trim().replace(/[^\w.-]+/g, "_").replace(/^[._-]+/, "");
+  const fromUrl = dataUrl && fileName(dataUrl.split(/[?#]/)[0].split("/").slice(3).pop() || "");
+  const zipFile = /\.zip$/i.test(fromUrl) ? fromUrl : ""; // rawFile is then a file inside it
+  const named = zipFile || !/\.\w+$/.test(fromUrl) ? "" : fromUrl;
+  return {
+    dataUrl, zipFile,
+    rawFile: fileName($("#rawFile").value) || named || `data.${spatial ? "geojson" : "csv"}`,
+    cleanFmt: $("#cleanFmt").value,
+  };
+}
+
 function readConfig() {
   const numbering = $("#numbering").value;
   const spatial = $("#spatial").checked;
@@ -668,6 +690,7 @@ function readConfig() {
     license: $("#license").value,
     runner:    $("#runner").value,
     numbering,
+    ...readData(spatial),
     steps:     resolveSteps(numbering),
     dirs:      resolveDirs(numbering),
     reportName: stepName($("#reportName").value, "report_data"),
@@ -926,6 +949,55 @@ const hasPkg = (c, id) => c.pkgs.some((p) => p.id === id && p.load);
 const isExample = (c) => c.starter === "example";
 const exampleIsSpatial = (c) => c.spatial && hasPkg(c, "sf");
 
+/* the function that reads a file, by extension. st_read and vroom are attached in config.R */
+const READERS = {
+  csv: "vroom", tsv: "vroom", txt: "vroom", rds: "readRDS", parquet: "arrow::read_parquet", json: "jsonlite::fromJSON",
+  xlsx: "readxl::read_excel", xls: "readxl::read_excel", sav: "haven::read_sav", dta: "haven::read_dta", sas7bdat: "haven::read_sas",
+  geojson: "st_read", gpkg: "st_read", shp: "st_read", kml: "st_read", tif: "terra::rast", tiff: "terra::rast",
+};
+function readerFor(c, file) {
+  const fn = READERS[file.replace(/\.gz$/i, "").split(".").pop().toLowerCase()] || "readLines";
+  return fn === "st_read" && !c.spatial ? "sf::st_read" : fn;
+}
+const readRaw = (c) => `${readerFor(c, c.rawFile)}(file.path(DATA_RAW, "${c.rawFile}"))`;
+
+/* Parquet can't hold sf geometry, so spatial data stays in a GeoPackage */
+function cleanFile(c, geo = c.spatial) {
+  if (c.cleanFmt === "rds" || (c.cleanFmt === "parquet" && !geo)) return `data_clean.${c.cleanFmt}`;
+  return geo ? "data_clean.gpkg" : "data_clean.csv";
+}
+const cleanPathR = (c, geo) => `file.path(DATA_CLEAN, "${cleanFile(c, geo)}")`;
+const readClean = (c) => `${readerFor(c, cleanFile(c))}(${cleanPathR(c)})`;
+
+/* the call that saves `clean` as RDS or Parquet, or nothing for the other formats */
+function writeOther(c, geo) {
+  const file = cleanFile(c, geo);
+  if (file.endsWith(".rds")) return `saveRDS(clean, ${cleanPathR(c, geo)})`;
+  return file.endsWith(".parquet") ? `arrow::write_parquet(clean, ${cleanPathR(c, geo)})` : "";
+}
+const writeClean = (c) => writeOther(c, c.spatial) || (c.spatial
+  ? `st_write(clean, ${cleanPathR(c)}, delete_dsn = TRUE)` : `vroom_write(clean, ${cleanPathR(c)}, delim = ",")`);
+
+/* the download code when the user gave a URL */
+function downloadLines(c) {
+  const file = c.zipFile || c.rawFile;
+  return [
+    `url <- "${c.dataUrl}"`,
+    `dest <- file.path(DATA_RAW, "${file}")`,
+    'options(timeout = max(600, getOption("timeout"))) # seconds',
+    'if (!file.exists(dest)) download.file(url, dest, mode = "wb")',
+    ...(c.zipFile ? ["unzip(dest, exdir = DATA_RAW)"] : []),
+  ];
+}
+
+/* packages that only one step or one data file needs */
+function extraPackages(c) {
+  const calls = [isExample(c) ? "" : readRaw(c), readClean(c)];
+  const named = calls.filter((x) => x.includes("::")).map((x) => x.split("::")[0]);
+  const have = new Set([...c.pkgs.map((p) => p.label), ...c.customPkgs.map((p) => p.lib)]);
+  return [...new Set([...named, ...c.steps.flatMap((s) => s.pkgs)])].filter((p) => !have.has(p));
+}
+
 /* a call on one line, or one argument per line when that is too long: the same
  * layout as `air format`, which the generated CI checks */
 function callLines(c, name, args, indent = "") {
@@ -944,6 +1016,7 @@ function exampleCode(c) {
   const geo = exampleIsSpatial(c), vroom = hasPkg(c, "vroom"), janitor = hasPkg(c, "janitor");
   const step = " ".repeat(c.indentWidth);
   const read = (dir, name) => {
+    if (dir === "DATA_CLEAN" && writeOther(c, geo)) return `${readerFor(c, cleanFile(c, geo))}(${cleanPathR(c, geo)})`;
     if (geo) return `st_read(file.path(${dir}, "${name}.${dir === "DATA_RAW" ? "geojson" : "gpkg"}"), quiet = TRUE)`;
     const path = `file.path(${dir}, "${name}.csv")`;
     return vroom ? `vroom(${path}, show_col_types = FALSE)` : `read.csv(${path})`;
@@ -966,7 +1039,7 @@ function exampleCode(c) {
     download: geo
       ? [`raw <- ${source}`, "unlink(dest)", "st_write(st_transform(raw, CRS_GEO), dest, quiet = TRUE)"]
       : [vroom ? 'vroom_write(airquality, dest, delim = ",")' : "write.csv(airquality, dest, row.names = FALSE)"],
-    write: callLines(c, writer, ["clean", `file.path(DATA_CLEAN, "data_clean.${geo ? "gpkg" : "csv"}")`, ...writerArgs]),
+    write: writeOther(c, geo) ? [writeOther(c, geo)] : callLines(c, writer, ["clean", `file.path(DATA_CLEAN, "data_clean.${geo ? "gpkg" : "csv"}")`, ...writerArgs]),
     model: geo ? "results <- lm(sid74 ~ bir74, data = clean)" : "results <- lm(ozone ~ temp + wind, data = clean)",
     plot: geo
       ? ["p <- ggplot(clean) +", `${step}geom_sf(aes(fill = sid_rate)) +`, `${step}scale_fill_viridis_c() +`,
@@ -991,32 +1064,28 @@ function sections(c, list) {
 
 function genDownloadScript(c) {
   const d = projDirs(c), step = stepById(c, "dl"), geo = exampleIsSpatial(c);
+  const template = c.dataUrl ? downloadLines(c)
+    : ["# Example: download a file",
+       `# url  <- "https://example.com/${c.rawFile}"`,
+       `# dest <- file.path(DATA_RAW, "${c.rawFile}")`,
+       '# if (!file.exists(dest)) download.file(url, dest, mode = "wb")'];
   const body = isExample(c)
     ? [`# Example data: ${exampleData(c)}. Replace this with your own source.`,
        `dest <- file.path(DATA_RAW, "data.${geo ? "geojson" : "csv"}")`, ...exampleCode(c).download]
-    : ["# Example: download a file",
-       '# url  <- "https://example.com/data.geojson"',
-       '# dest <- file.path(DATA_RAW, "data.geojson")',
-       '# if (!file.exists(dest)) download.file(url, dest, mode = "wb")'];
+    : template;
   return rHeader(c, step.file, step.note || `Download raw data from source(s) to ${d.data}/${d.raw}/`)
     .concat(sections(c, [["Download", ...body]])).join("\n");
 }
 
-const templateRead = (c) => (c.spatial
-  ? '# clean <- st_read(file.path(DATA_CLEAN, "data_clean.gpkg"))'
-  : '# clean <- vroom(file.path(DATA_CLEAN, "data_clean.csv"))');
+const templateRead = (c) => `# clean <- ${readClean(c)}`;
 
 function genCleanScript(c) {
   const d = projDirs(c), step = stepById(c, "cl"), ex = exampleCode(c);
-  const read = c.spatial
-    ? '# raw <- st_read(file.path(DATA_RAW, "data.geojson"))'
-    : '# raw <- vroom(file.path(DATA_RAW, "data.csv"))';
+  const read = `# raw <- ${readRaw(c)}`;
   const clean = c.spatial
     ? ["# clean <- raw |>", "#   clean_names() |>", "#   st_transform(CRS_PROJ)"]
     : ["# clean <- raw |>", "#   clean_names()"];
-  const write = c.spatial
-    ? '# st_write(clean, file.path(DATA_CLEAN, "data_clean.gpkg"), delete_dsn = TRUE)'
-    : '# vroom_write(clean, file.path(DATA_CLEAN, "data_clean.csv"), delim = ",")';
+  const write = `# ${writeClean(c)}`;
   return rHeader(c, step.file, step.note || `Read raw data, clean/transform, write to ${d.data}/${d.clean}/`)
     .concat(sections(c, isExample(c)
       ? [["Read", `raw <- ${ex.raw}`], ["Clean", ...ex.clean], ["Write", ...ex.write]]
@@ -1039,8 +1108,7 @@ const figArgs = (c) => `width = ${c.fig.width}, height = ${c.fig.height}, dpi = 
 /* the object a custom step works on, and the code that reads it in a script */
 function customInput(c, step) {
   if (!step.from) return { name: "clean", example: exampleInput(c), template: templateRead(c) };
-  if (step.from === "dl") return { name: "raw", example: [`raw <- ${exampleCode(c).raw}`], template: "# raw <- " + (c.spatial
-    ? 'st_read(file.path(DATA_RAW, "data.geojson"))' : 'vroom(file.path(DATA_RAW, "data.csv"))') };
+  if (step.from === "dl") return { name: "raw", example: [`raw <- ${exampleCode(c).raw}`], template: `# raw <- ${readRaw(c)}` };
   const file = step.from === "mod" ? "model_results" : stepById(c, step.from).name;
   const read = `input <- readRDS(file.path(OUT_TABLES, "${file}.rds"))`;
   return { name: "input", example: [read], template: `# ${read}` };
@@ -1475,33 +1543,27 @@ function inputOf(c, step) {
 }
 
 function genTargetsFunctions(c) {
-  const read = c.spatial
-    ? 'st_read(file.path(DATA_RAW, "data.geojson"))'
-    : 'vroom(file.path(DATA_RAW, "data.csv"))';
   const clean = c.spatial
     ? ["    clean_names() |>", "    st_transform(CRS_PROJ)"]
     : ["    clean_names()"];
-  const write = c.spatial
-    ? 'st_write(clean, file.path(DATA_CLEAN, "data_clean.gpkg"), delete_dsn = TRUE)'
-    : 'vroom_write(clean, file.path(DATA_CLEAN, "data_clean.csv"), delim = ",")';
   const plot = c.spatial
     ? ["p <- ggplot(clean) +", "  geom_sf(aes(fill = variable)) +",
        "  scale_fill_viridis_c() +", '  labs(title = "My Map", fill = "Value")']
     : ["p <- ggplot(clean, aes(x = x, y = y)) +", "  geom_point() +",
        '  labs(title = "My Chart")'];
   const bodies = {
-    dl: [
-      `  dest <- file.path(DATA_RAW, "data.${c.spatial ? "geojson" : "csv"}")`,
+    dl: c.dataUrl ? [...downloadLines(c), c.zipFile ? `file.path(DATA_RAW, "${c.rawFile}")` : "dest"].map((l) => "  " + l) : [
+      `  dest <- file.path(DATA_RAW, "${c.rawFile}")`,
       `  # url <- "https://example.com/data.${c.spatial ? "geojson" : "csv"}"`,
       '  # download.file(url, dest, mode = "wb")',
       "  if (!file.exists(dest)) file.create(dest) # placeholder until download logic is added",
       "  dest",
     ],
     cl: [
-      `  # raw <- ${read}`,
+      `  # raw <- ${readRaw(c)}`,
       "  # clean <- raw |>",
       ...clean.map((l) => "  #" + l.slice(3)),
-      `  # ${write}`,
+      `  # ${writeClean(c)}`,
       "  # clean",
     ],
     mod: ["  # results <- lm(y ~ x, data = clean)", "  # results"],
@@ -1580,8 +1642,12 @@ function genTargetsFile(c) {
     ")",
     ""
   );
-  const targets = c.steps.map((s) =>
-    `tar_target(${names[s.id]}, ${s.name}(${inputOf(c, s)?.target || ""})${["dl", "viz"].includes(s.id) ? ', format = "file"' : ""})`);
+  const targets = c.steps.map((s) => {
+    const args = [names[s.id], `${s.name}(${inputOf(c, s)?.target || ""})`];
+    if (["dl", "viz"].includes(s.id)) args.push('format = "file"');
+    if (s.pkgs.length) args.push(`packages = c(tar_option_get("packages"), ${s.pkgs.map((p) => JSON.stringify(p)).join(", ")})`);
+    return `tar_target(${args.join(", ")})`;
+  });
   if (c.quarto) {
     targets.push(`tar_quarto(report, path = here::here("${projDirs(c).scripts}", "${reportFile(c)}"))`);
   }
@@ -1740,6 +1806,7 @@ function genDockerfile(c) {
     const remotes = c.customPkgs.filter((p) => p.remote).map((p) => `'${p.name}'`).join(", ");
     const ids = c.pkgs.map((p) => `'${p.label}'`)
       .concat(c.customPkgs.filter((p) => !p.remote).map((p) => `'${p.name}'`))
+      .concat(extraPackages(c).map((p) => `'${p}'`))
       .concat(c.targets ? ["'targets'", ...(c.quarto ? ["'tarchetypes'"] : []), ...(c.tarWorkers > 1 ? ["'crew'"] : [])] : [])
       .join(", ");
     L.push(
@@ -1774,9 +1841,7 @@ function genTestthatTest(c) {
     "# Run with: testthat::test_dir(\"tests/testthat\")  or  make test",
     "",
     'test_that("cleaned data has no duplicate rows", {',
-    "  # clean <- " + (c.spatial
-      ? 'st_read(file.path(DATA_CLEAN, "data_clean.gpkg"))'
-      : 'vroom(file.path(DATA_CLEAN, "data_clean.csv"))') + "",
+    `  ${templateRead(c)}`,
     "  # expect_equal(anyDuplicated(clean), 0)",
     "  expect_true(TRUE)  # replace with a real assertion",
     "})",
@@ -1880,12 +1945,13 @@ function genCitation(c) {
   return L.join("\n");
 }
 
-function genDataDictCsv() {
+function genDataDictCsv(c) {
+  const file = c.cleanFmt ? cleanFile(c) : "data_clean.csv";
   return [
     "file,variable,type,units,description",
-    "data_clean.csv,id,integer,,unique record identifier",
-    "data_clean.csv,date,date,YYYY-MM-DD,observation date",
-    "data_clean.csv,value,double,,measured value",
+    `${file},id,integer,,unique record identifier`,
+    `${file},date,date,YYYY-MM-DD,observation date`,
+    `${file},value,double,,measured value`,
     "",
   ].join("\n");
 }
@@ -1903,7 +1969,7 @@ function genDataReadme(c) {
     "units of every variable in the cleaned data.",
     "",
     "## Provenance", "",
-    "- Source(s): _describe where the raw data came from_",
+    "- Source(s): " + (c.dataUrl && !isExample(c) ? `<${c.dataUrl}>` : "_describe where the raw data came from_"),
     "- Retrieved: _date / script_",
     "- License / terms of use: _note any restrictions_",
     "",
@@ -1913,6 +1979,7 @@ function genDataReadme(c) {
 /* every package the workflow needs, for runs before a lockfile exists */
 function projectPackages(c) {
   const p = [...c.pkgs.map((x) => x.label), ...(c.customPkgs || []).map((x) => x.name), "here", "ggplot2"];
+  p.push(...extraPackages(c));
   if (c.targets) p.push("targets");
   if (c.targets && c.tarWorkers > 1) p.push("crew");
   if (c.targets && c.quarto) p.push("tarchetypes", "quarto");
@@ -2275,13 +2342,16 @@ function genZenodo(c) {
 
 /* ── assemble the file map ───────────────────────────────────────────── */
 /* every file the settings ask for, before edits and with left-out files */
+/* attaches a step's own packages right after config.R */
+const addLibraries = (script, pkgs) => script.replace(/^source\(.*$/m, (line) => [line, ...pkgs.map((p) => `library(${p})`)].join("\n"));
+
 function generateFiles(c) {
   const f = {};
   const fd = projDirs(c);
   const scripts = { dl: genDownloadScript, cl: genCleanScript, mod: genModelScript, viz: genVizScript };
   f[`${c.slug}.Rproj`] = genRproj(c);
   f["R/config.R"] = genConfig(c);
-  c.steps.forEach((s) => { f[`${fd.scripts}/${s.file}`] = (scripts[s.id] || genCustomScript)(c, s); });
+  c.steps.forEach((s) => { f[`${fd.scripts}/${s.file}`] = addLibraries((scripts[s.id] || genCustomScript)(c, s), s.pkgs); });
   if (c.quarto) f[`${fd.scripts}/${reportFile(c)}`] = genQmd(c);
   if (c.quarto && c.qBib) f[`${fd.scripts}/references.bib`] = genBib();
   // keep empty dirs in the zip
@@ -2314,7 +2384,7 @@ function generateFiles(c) {
   if (c.description) f["DESCRIPTION"] = genDescription(c);
   if (c.citation) f["CITATION.cff"] = genCitation(c);
   if (c.datadict) {
-    f[`${fd.data}/data_dictionary.csv`] = genDataDictCsv();
+    f[`${fd.data}/data_dictionary.csv`] = genDataDictCsv(c);
     f[`${fd.data}/README.md`] = genDataReadme(c);
   }
   if (c.contributing) {
@@ -2369,11 +2439,58 @@ async function downloadZip() {
   btn.disabled = true;
   try {
     await saveZip(c);
+    toast("Zip downloaded", showNextSteps, `${icon("list-checks")}Next steps`);
   } catch (e) {
     showError("Could not build the zip: " + e.message);
   } finally {
     btn.disabled = false;
   }
+}
+
+/* ── what to do after the download ───────────────────────────────────── */
+function installCode(c) {
+  const all = projectPackages(c), cran = all.filter((p) => !p.includes("/")), remotes = all.filter((p) => p.includes("/"));
+  const list = (names) => `c(${names.map((p) => JSON.stringify(p)).join(", ")})`;
+  if (c.uvr) return ["Install the packages", `uvr init\nuvr add ${cran.join(" ")}`];
+  if (c.renv) {
+    return ["In R, install and pin the packages",
+      ['install.packages("renv")', ...(remotes.length ? [`renv::install(${list(remotes)})`] : []), "renv::init()"].join("\n")];
+  }
+  return ["In R, install the packages",
+    [`install.packages(${list(cran)})`, ...(remotes.length ? ['install.packages("remotes")', `remotes::install_github(${list(remotes)})`] : [])].join("\n")];
+}
+
+function runCode(c, files) {
+  if (c.targets) return "Rscript -e 'targets::tar_make()'";
+  if ("Makefile" in files) return "make all";
+  return "run.R" in files ? "Rscript run.R" : "";
+}
+
+/* [title, commands], in order */
+function nextSteps(c) {
+  const run = runCode(c, buildFiles(c));
+  return [
+    ["Unzip it and open the folder", `unzip ${c.slug}.zip\ncd ${c.slug}`],
+    installCode(c),
+    ...(run ? [["Run the pipeline", run]] : []),
+    ["Put it under Git", `git init -b main\n${c.lfs.length ? "git lfs install\n" : ""}git add .\ngit commit -m "Start project"`],
+  ];
+}
+
+function showNextSteps() {
+  $("#nextList").innerHTML = nextSteps(readConfig()).map(([title, code]) =>
+    `<li><div><b>${title}</b><button type="button" class="btn btn-sm" aria-label="Copy: ${title}">${icon("copy")}Copy</button></div><pre>${escHtml(code)}</pre></li>`).join("");
+  $("#nextDialog").showModal();
+}
+
+function initNextSteps() {
+  const box = $("#nextDialog");
+  $("#nextClose").addEventListener("click", () => box.close());
+  box.addEventListener("click", (e) => {
+    if (e.target === box) box.close();
+    const btn = e.target.closest("#nextList button");
+    if (btn) void copyText($("pre", btn.closest("li")).textContent, "Copied", btn);
+  });
 }
 
 function showError(msg) { $("#formError").textContent = msg; }
@@ -2763,6 +2880,17 @@ const badPrefs = (c) => hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !
 const badApt = (c) => c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p));
 const badBranches = (c) => c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b));
 
+function dataProblems(c) {
+  const typed = $("#dataUrl").value.trim() !== "", odd = steps.find((s) => s.on && stepPkgs(s).some((p) => !PKG_NAME.test(p)));
+  return [
+    [typed && !c.dataUrl, "#dataUrl", "The download URL has to start with http:// or https://, without spaces or quotes."],
+    [typed && !stepById(c, "dl"), "#dataUrl", "The Download step is off, so nothing uses the download URL."],
+    [isExample(c) && (typed || $("#rawFile").value.trim() !== ""), "#starter", "The working example brings its own data, so it skips your download URL and raw file name."],
+    [c.spatial && c.cleanFmt === "parquet", "#cleanFmt", "Parquet can't hold sf geometry, so this project still saves a GeoPackage."],
+    [!!odd, `[data-step="${odd?.id}"] .st-pkgs`, "A step lists a package with a name that R doesn't allow. Use CRAN names here."],
+  ];
+}
+
 function findProblems(c) {
   const at = (id) => c.steps.findIndex((s) => s.id === id);
   const clean = at("cl"), dl = at("dl");
@@ -2799,6 +2927,7 @@ function findProblems(c) {
     [badBranches(c), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
     [c.docker && c.quarto && c.dockerBase === "r-ver", "#dockerBase", "rocker/r-ver does not include Quarto. Use rocker/tidyverse to render the report, or rocker/verse for PDF."],
+    ...dataProblems(c),
     ...Object.keys(c.ownFiles).map((k) => ownPath(c, k)).filter((p) => p in generated)
       .map((p) => [true, "#fileFilter", `Your ${p} replaces the generated one.`]),
   ].filter(([bad]) => bad);
@@ -2857,6 +2986,21 @@ function showMore(sec, on) {
   try {
     localStorage.setItem(MORE_KEY, $$("#cfgForm .sec.all").map((s) => s.dataset.sec).join());
   } catch { /* storage unavailable */ }
+}
+
+/* package chips, or a list that says what each package does */
+function initPackageInfo() {
+  const btn = $("#pkgInfoBtn"), key = "rpt-pkg-info";
+  const show = (on) => {
+    $("#pkgGrid").classList.toggle("explained", on);
+    btn.setAttribute("aria-pressed", String(on));
+  };
+  try { show(localStorage.getItem(key) === "1"); } catch { /* storage unavailable */ }
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    show(on);
+    try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* storage unavailable */ }
+  });
 }
 
 /* the row of buttons at the end of each section */
@@ -3008,22 +3152,23 @@ function renderHistory() {
   $("#redoBtn").disabled = past.at >= past.states.length - 1;
 }
 
-/* a short message. `undo` runs from its button, until the next change */
-let toastTimer = 0, toastUndo = null;
+/* a short message. `act` runs from its button, until the next change */
+let toastTimer = 0, toastAct = null;
 
 function hideToast() {
   clearTimeout(toastTimer);
   $("#toast").hidden = true;
-  toastUndo = null;
+  toastAct = null;
 }
 
-function toast(text, undo = null) {
+function toast(text, act = null, label = `${icon("undo-2")}Undo`) {
   clearTimeout(toastTimer);
-  toastUndo = undo;
+  toastAct = act;
   $("#toast").hidden = false;
   $("#toastText").textContent = text;
-  $("#toastUndo").hidden = !undo;
-  toastTimer = setTimeout(hideToast, undo ? 8000 : 2500);
+  $("#toastAct").hidden = !act;
+  $("#toastAct").innerHTML = label;
+  toastTimer = setTimeout(hideToast, act ? 8000 : 2500);
 }
 
 const undoLast = () => travel(-1);
@@ -3188,7 +3333,7 @@ function renderPackages() {
   const groups = [...new Set(PACKAGES.map((p) => p.group))];
   $("#pkgGrid").innerHTML = groups.map((g) =>
     `<div class="pkg-group"><p>${g}</p>` + PACKAGES.filter((p) => p.group === g).map((p) =>
-      `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core ? " checked" : ""} /><code>${p.label}</code></label>`).join("") +
+      `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core ? " checked" : ""} /><code>${p.label}</code><small>${escHtml(p.comment)}</small></label>`).join("") +
     "</div>").join("");
 }
 
@@ -3300,7 +3445,7 @@ function goSettings() {
       note: where, more: $("small", u)?.textContent, run: () => goTo($("input, select, textarea", u)),
     }));
     return fields.concat($$("#pkgGrid .pkg:not([hidden])", sec).map((u) => ({
-      kind: "Packages", icon: "package", label: u.textContent, note: u.title, run: () => goTo($("input", u)),
+      kind: "Packages", icon: "package", label: $("code", u).textContent, note: u.title, run: () => goTo($("input", u)),
     })));
   });
 }
@@ -3318,6 +3463,7 @@ function goActions() {
   return [
     act("download", "Download zip", clickOn("#downloadBtn")),
     act("github", "Create GitHub repo", clickOn("#ghOpenBtn")),
+    act("list-checks", "Next steps after the download", showNextSteps),
     ...($("#undoBtn").disabled ? [] : [act("undo-2", "Undo", clickOn("#undoBtn"))]),
     ...($("#redoBtn").disabled ? [] : [act("redo-2", "Redo", clickOn("#redoBtn"))]),
     act("link", "Copy link to this setup", clickOn("#shareLinkBtn")),
@@ -3416,7 +3562,7 @@ function initGo() {
   });
   if (/Mac|iPhone|iPad/.test(navigator.platform)) $("#goTopBtn kbd").textContent = "⌘ K";
   $("#checks").addEventListener("toggle", hideToast); // the list opens where the message is
-  $("#toastUndo").addEventListener("click", () => { const undo = toastUndo; hideToast(); undo?.(); });
+  $("#toastAct").addEventListener("click", () => { const act = toastAct; hideToast(); act?.(); });
 }
 
 /* ── small UI pieces ─────────────────────────────────────────────────── */
@@ -3647,6 +3793,10 @@ function initSteps() {
     const [i] = at(e);
     if (e.target.matches(".st-name")) steps[i].name = e.target.value;
     else if (e.target.matches(".st-note")) steps[i].note = e.target.value;
+    else if (e.target.matches(".st-pkgs")) {
+      if (e.target.value.trim()) steps[i].pkgs = e.target.value;
+      else delete steps[i].pkgs;
+    }
     else if (e.target.matches(".st-from")) {
       if (e.target.value) steps[i].from = e.target.value;
       else delete steps[i].from;
@@ -3804,6 +3954,8 @@ document.addEventListener("DOMContentLoaded", () => {
   renderPackages();
   initFieldResets();
   initSectionFeet();
+  initPackageInfo();
+  initNextSteps();
   initJump();
   initTheme();
   initPreview();

@@ -94,6 +94,8 @@
     <symbol id="i-workflow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
     <symbol id="i-wrap-text" viewBox="0 0 24 24"><path d="m16 16-3 3 3 3"/><path d="M3 12h14.5a1 1 0 0 1 0 7H13"/><path d="M3 19h6"/><path d="M3 5h18"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol>
     <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
   </svg>
   <header class="top">
@@ -187,9 +189,10 @@
           <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-package"/></svg>Packages</h3><span class="sec-sum" id="sum-packages"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div data-toggles="type"></div>
-          <div class="row tight" id="crsFs"><label class="field"><span>Projected CRS (EPSG)</span>
-            <input id="crsProj" type="text" value="5070" /><small>5070 is Albers Equal Area, CONUS</small></label><label class="field"><span>Geographic CRS (EPSG)</span>
-            <input id="crsGeo" type="text" value="4326" /><small>4326 is WGS 84</small></label></div>
+          <div class="row tight" id="crsFs"><label class="field"><span>Projected EPSG</span>
+            <input id="crsProj" type="text" class="brief" value="5070" /><small>5070 is Albers Equal Area, CONUS</small></label><label class="field"><span>Geographic EPSG</span>
+            <input id="crsGeo" type="text" class="brief" value="4326" /><small>4326 is WGS 84</small></label></div>
+          <button type="button" id="pkgInfoBtn" class="btn btn-sm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg>Explain packages</button>
           <div id="pkgGrid" class="pkg-grid" role="group" aria-label="Packages"></div>
           <div class="group" data-find="custom other cran github">
             <div><p class="sub">Other packages</p><small>A CRAN name, or <code>owner/repo</code> for GitHub. You can paste a list or your <code>library()</code> lines.</small></div>
@@ -225,12 +228,16 @@
           </div>
         </details>
         <details class="sec" data-sec="folders" data-short="Folders">
-          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-folder-tree"/></svg>Folder names</h3><span class="sec-sum" id="sum-folders"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-folder-tree"/></svg>Data and folders</h3><span class="sec-sum" id="sum-folders"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
-          <div class="row"><label class="field"><span>Data</span><input id="dirData" type="text" value="data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Scripts</span><input id="dirScripts" type="text" value="scripts" autocapitalize="none" spellcheck="false" /></label></div>
-          <div class="row"><label class="field"><span>Raw data, inside Data</span><input id="dirRaw" type="text" value="raw_data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Clean data, inside Data</span><input id="dirClean" type="text" value="clean_data" autocapitalize="none" spellcheck="false" /></label></div>
-          <div class="row"><label class="field"><span>Outputs</span><input id="dirOutputs" type="text" value="outputs" autocapitalize="none" spellcheck="false" /></label></div>
-          <div class="row"><label class="field"><span>Figures, inside Outputs</span><input id="dirFigures" type="text" value="figures" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Tables, inside Outputs</span><input id="dirTables" type="text" value="tables" autocapitalize="none" spellcheck="false" /></label></div>
+          <label class="field"><span>Download URL</span>
+            <input id="dataUrl" type="text" inputmode="url" placeholder="https://example.org/survey.csv" autocapitalize="none" spellcheck="false" /><small>The download step gets this file. Zip files are unpacked.</small></label>
+          <div class="row"><label class="field"><span>Raw file name</span><input id="rawFile" type="text" placeholder="survey.csv" autocapitalize="none" spellcheck="false" /><small>Its ending picks the read function. For a zip, name the file inside it.</small></label><label class="field"><span>Clean data format</span><select id="cleanFmt"><option value="">CSV or GeoPackage</option><option value="rds">RDS</option><option value="parquet">Parquet</option></select></label></div>
+          <p class="sub">Folder names</p>
+          <div class="row"><label class="field"><span>Data</span><input id="dirData" type="text" class="inline" value="data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Scripts</span><input id="dirScripts" type="text" class="inline" value="scripts" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Raw data, inside Data</span><input id="dirRaw" type="text" class="inline" value="raw_data" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Clean data, inside Data</span><input id="dirClean" type="text" class="inline" value="clean_data" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Outputs</span><input id="dirOutputs" type="text" class="inline" value="outputs" autocapitalize="none" spellcheck="false" /></label></div>
+          <div class="row"><label class="field"><span>Figures, inside Outputs</span><input id="dirFigures" type="text" class="inline" value="figures" autocapitalize="none" spellcheck="false" /></label><label class="field"><span>Tables, inside Outputs</span><input id="dirTables" type="text" class="inline" value="tables" autocapitalize="none" spellcheck="false" /></label></div>
           </div>
         </details>
         <details class="sec" data-sec="report" data-short="Report">
@@ -238,7 +245,7 @@
           <div class="sec-body">
           <div data-toggles="report"></div>
           <div id="reportFields" class="group">
-            <div class="row tight"><label class="field"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label><label class="field"><span>Report file name</span><input id="reportName" type="text" value="report_data" autocapitalize="none" spellcheck="false" /></label></div>
+            <div class="row tight"><label class="field"><span>Report format</span><select id="quartoFmt"><option value="html">HTML</option><option value="pdf">PDF</option><option value="both">HTML and PDF</option><option value="docx">Word</option></select></label><label class="field"><span>Report file name</span><input id="reportName" type="text" class="inline" value="report_data" autocapitalize="none" spellcheck="false" /></label></div>
             <div class="row tight" id="htmlFields"><label class="field"><span>HTML theme</span><select id="qTheme"><option value="cosmo">Cosmo</option><option value="flatly">Flatly</option><option value="litera">Litera</option><option value="lumen">Lumen</option><option value="sandstone">Sandstone</option><option value="journal">Journal</option><option value="darkly">Darkly</option></select></label><span id="tocField" class="adv"><label class="field"><span>Contents depth</span><input id="qTocDepth" type="number" value="3" min="1" max="6" step="1" /><small>Heading levels to list</small></label></span><span id="tocSideField" class="adv"><label class="field"><span>Contents position</span><select id="qTocSide"><option value="right">Right</option><option value="left">Left</option><option value="body">Above the text</option></select></label></span></div>
             <div class="row tight adv" id="pdfFields"><label class="field"><span>PDF paper</span><select id="pdfPaper"><option value="">Default</option><option value="a4">A4</option><option value="letter">Letter</option></select></label><label class="field"><span>PDF text size</span><select id="pdfFont"><option value="">Default</option><option value="10pt">10 pt</option><option value="11pt">11 pt</option><option value="12pt">12 pt</option></select></label><label class="field"><span>PDF margin (in)</span><input id="pdfMargin" type="number" value="" min="0.25" max="3" step="0.05" /><small>Empty keeps the default</small></label></div>
             <label class="field adv"><span>Extra report sections</span>
@@ -255,7 +262,7 @@
           <div class="sec-body">
           <div data-toggles="env"></div>
           <div class="row"><label class="field"><span>Minimum R version</span>
-            <input id="rversion" type="text" value="4.3" /></label><label class="field"><span>Package source</span><select id="cranRepo"><option value="cloud">CRAN</option><option value="latest">Posit Package Manager</option><option value="snapshot">CRAN on a fixed date</option></select><small id="cranNote">Written to .Rprofile and the Dockerfile</small></label></div>
+            <input id="rversion" type="text" class="brief" value="4.3" /></label><label class="field"><span>Package source</span><select id="cranRepo"><option value="cloud">CRAN</option><option value="latest">Posit Package Manager</option><option value="snapshot">CRAN on a fixed date</option></select><small id="cranNote">Written to .Rprofile and the Dockerfile</small></label></div>
           <div class="row" id="cranDateField"><label class="field"><span>Snapshot date</span><input id="cranDate" type="date" min="2017-10-10" /><small>Installs the versions that were current that day</small></label></div>
           <div class="group" id="rprofileFields">
           <label class="field"><span>Environment variables</span>
@@ -313,7 +320,7 @@
           </div>
         </details>
         <details class="sec" data-sec="custom" data-short="Custom">
-          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-variable"/></svg>Custom variables and folders</h3><span class="sec-sum" id="sum-custom"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
+          <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-variable"/></svg>Variables and folders</h3><span class="sec-sum" id="sum-custom"></span><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary>
           <div class="sec-body">
           <div class="group" data-find="constants">
           <p class="sub">Constants added to the end of <code>R/config.R</code></p>
@@ -403,6 +410,7 @@
       <details><summary>Can I change the generated files?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Press Edit above any file in the preview. Your version is used in the download and the repository, and settings stop changing that file until you press Revert. Leave out drops a file you don't want, and New file adds your own. Show changes compares your version with the generated one. Share links include all of these, so check an edited file for private data before you send one.</p></details>
       <details><summary>renv, Docker or a dev container?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>renv pins R package versions. Docker also pins the operating system and R version. A dev container opens that kind of environment in VS Code or GitHub Codespaces. You can use all 3 together.</p></details>
       <details><summary>How do I find a setting?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Press Go to, or Ctrl+K (⌘K on a Mac), and type a word. It finds sections, settings, files and actions. Settings that few projects change are under Show more settings at the end of each section.</p></details>
+      <details><summary>Can it read my own data?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Under Data and folders, add a download URL or a raw file name. The scripts get matching read code for CSV, Excel, Parquet, RDS, JSON, SPSS, Stata, SAS, GeoJSON, GeoPackage, shapefile, KML and GeoTIFF. The download code is live. Reading and cleaning stay commented out until you adapt them.</p></details>
       <details><summary>Can I reuse my setup?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Under More, pick Save as my starting point. It appears next to the other starting points in this browser, with everything except the project name, description and edited files. An account does the same across computers.</p></details>
       <details><summary>Can I start from packages I already use?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Under Packages, press Find in my files and pick your .R, .Rmd, .qmd or DESCRIPTION files. Packages you attach with <code>library()</code> are loaded in <code>R/config.R</code>. Packages you only call as <code>pkg::function()</code> are installed without loading. The files are read in your browser and not uploaded.</p></details>
       <details><summary>Can the report be a web page?<svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></summary><p>Yes. Turn on Publish the report under GitHub. A second workflow renders the HTML report and puts it on GitHub Pages after each push. In the new repository, set Settings, Pages, Source to GitHub Actions first. Anyone can read a Pages site, and private repositories need a paid GitHub plan for it.</p></details>
@@ -425,7 +433,12 @@
     <div id="goList"></div>
   </dialog>
 
-  <div id="toast" class="toast" hidden><output id="toastText"></output><button type="button" id="toastUndo" class="linkish"><svg class="ic" aria-hidden="true"><use href="#i-undo-2"/></svg>Undo</button></div>
+  <dialog id="nextDialog" class="next" aria-labelledby="nextTitle">
+    <div class="next-head"><h2 id="nextTitle">Next steps</h2><button type="button" id="nextClose" class="icon-btn" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <ol id="nextList"></ol>
+  </dialog>
+
+  <div id="toast" class="toast" hidden><output id="toastText"></output><button type="button" id="toastAct" class="linkish"></button></div>
 
   <dialog id="deleteDialog" aria-labelledby="deleteTitle">
     <form id="deleteForm" class="done" autocomplete="off">
