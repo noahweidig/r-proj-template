@@ -1180,15 +1180,17 @@ function genVizScript(c) {
     .join("\n");
 }
 
+/* HTML options for the code menu, tables and page width */
+const qmdPage = (c) => [c.qTools && "code-tools: true", c.qTables && `df-print: ${c.qTables}`, c.qLayout && `page-layout: ${c.qLayout}`]
+  .filter(Boolean).map((l) => `    ${l}`);
+
 function qmdFormatBlock(c) {
   const fmt = c.quartoFmt;
   const common = [...(c.qToc ? ["    toc: true"] : []), ...(c.qNumber ? ["    number-sections: true"] : [])];
   const html = ["  html:", ...common, ...(c.qToc ? [`    toc-depth: ${c.qTocDepth}`] : []),
     ...(c.qToc && c.qTocSide !== "right" ? [`    toc-location: ${c.qTocSide}`] : []), `    code-fold: ${c.qFold}`,
     ...(c.qEmbed ? ["    embed-resources: true"] : []),
-    ...(c.qTools ? ["    code-tools: true"] : []),
-    ...(c.qTables ? [`    df-print: ${c.qTables}`] : []),
-    ...(c.qLayout ? [`    page-layout: ${c.qLayout}`] : []),
+    ...qmdPage(c),
     ...(c.qDark ? ["    theme:", `      light: ${c.qTheme === "darkly" ? "cosmo" : c.qTheme}`, "      dark: darkly"] : [`    theme: ${c.qTheme}`])];
   const block = (name, extra = []) => {
     const body = [...common, ...extra];
@@ -2997,6 +2999,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
  * [is it a problem, field to focus, message].
  * ----------------------------------------------------------------------- */
 const badPrefs = (c) => hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f));
+const badLinters = (c) => c.lintr && c.lintOff.some((n) => !isLinter(n));
 const badApt = (c) => c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p));
 const badBranches = (c) => c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b));
 
@@ -3051,7 +3054,7 @@ function findProblems(c) {
     [Math.max(inches(c, c.fig.width), inches(c, c.fig.height)) > 50, "#figWidth", "ggsave() stops at figures over 50 inches. Check the size and its units."],
     [Math.min(inches(c, c.fig.width), inches(c, c.fig.height)) < 1, "#figWidth", "A figure side is under 1 inch. Check the size and its units."],
     [c.fig.bg === "transparent" && figExts(c).includes("jpeg"), "#figBg", "JPEG files can't be transparent."],
-    [c.lintr && c.lintOff.some((n) => !isLinter(n)), "#lintOff", "A linter name ends in _linter, such as object_usage_linter. Other names are skipped."],
+    [badLinters(c), "#lintOff", "A linter name ends in _linter, such as object_usage_linter. Other names are skipped."],
     [badApt(c), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
     [badBranches(c), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
