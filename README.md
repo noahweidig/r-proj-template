@@ -16,14 +16,15 @@ fields (project name, author, packages, CRS, renv/targets/Quarto/Makefile/
 Docker/Dev Container toggles), and browse every generated file in the live
 preview, which opens the file a setting changes and marks the changed lines. Add,
 rename, describe and reorder the pipeline steps, edit any file by hand, add your
-own files, or leave files out. Undo covers all of it. **Go to** (Ctrl+K) finds any
+own files, or press **Choose** to leave out files and whole folders. Undo covers all of it. **Go to** (Ctrl+K) finds any
 section, setting, file or action. **Changed** lists only the
 settings that differ from the defaults, and **More > Save as my starting point**
 keeps your setup in the browser for the next project. Starter scripts can be
 commented-out templates, headings only, or a working example that runs end to
 end. Give a **download URL**, a raw file name and a clean data
 format, and the scripts get matching download, read and write code. Each step can
-load packages that only it needs. **Find in my files** selects the packages your existing scripts use, and each
+load packages that only it needs, and with `targets` you choose when it reruns. Figures
+can be sized in inches, cm, mm or pixels and saved in 2 formats. **Find in my files** selects the packages your existing scripts use, and each
 package can be loaded with `library()` or only installed. The page also lists settings that would fail later. Then either:
 
 - **Download zip**: built in your browser, nothing is uploaded. **Next steps** then
