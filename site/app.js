@@ -282,6 +282,9 @@ const projDirs = (c) => c.dirs;
 const stepById = (c, id) => c.steps.find((s) => s.id === id);
 const reportFile = (c) => `${numPrefix(c.steps.length + 1, c.numbering)}${c.reportName}.qmd`;
 
+const CUES = [["", "When its inputs change"], ["always", "Every time"], ["never", "Only if it has no result"]];
+const cueOptions = (now) => CUES.map(([v, t]) => `<option value="${v}"${v === now ? " selected" : ""}>${t}</option>`).join("");
+
 function renderStepRows(focus) {
   $("#stepList").innerHTML = steps.map((s, i) => {
     const b = BUILTIN_STEPS[s.id];
@@ -300,8 +303,7 @@ function renderStepRows(focus) {
       `<div class="st-opts"${open ? "" : " hidden"}><input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description" />` +
       `<label class="st-reads"><span>Packages</span><input type="text" class="st-pkgs" value="${escHtml(s.pkgs)}" maxlength="200" placeholder="Used only in this step" autocapitalize="none" spellcheck="false" /></label>` +
       (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) +
-      `<label class="st-reads st-rerun"><span>Reruns</span><select class="st-cue">${[["", "When its inputs change"], ["always", "Every time"], ["never", "Only if it has no result"]]
-        .map(([v, t]) => `<option value="${v}"${v === (s.cue || "") ? " selected" : ""}>${t}</option>`).join("")}</select></label></div></li>`;
+      `<label class="st-reads st-rerun"><span>Reruns</span><select class="st-cue">${cueOptions(s.cue || "")}</select></label></div></li>`;
   }).join("");
   $("#addStepBtn").disabled = steps.length >= MAX_STEPS;
   if (focus) $(focus)?.focus();
@@ -1200,7 +1202,7 @@ function genQmd(c) {
       ? ["author:", ...c.authors.flatMap((a) => [`  - name: "${a.name}"`, ...(a.email ? [`    email: "${a.email}"`] : []),
           ...(a.orcid ? [`    orcid: "${a.orcid}"`] : [])])]
       : [`author: "${c.author}"`]),
-    ...(c.qDate === "none" ? [] : [`date: ${c.qDate === "fixed" ? `"${c.date}"` : c.qDate}`]),
+    ...(c.qDate === "none" ? [] : ["date: " + (c.qDate === "fixed" ? `"${c.date}"` : c.qDate)]),
     ...(c.qLang === "en" || badLang(c) ? [] : [`lang: ${c.qLang}`]),
     ...qmdFormatBlock(c),
     "execute:",
@@ -2712,6 +2714,9 @@ function pickBox(prefix, name) {
   return `<input type="checkbox" data-pick="${escHtml(prefix)}"${on ? " checked" : ""}${free.length ? "" : ' disabled title="Needed by the project"'} aria-label="Include ${escHtml(name)}" />`;
 }
 
+/* a folder that holds no files has no box */
+const folderBox = (dir) => (Object.keys(view.files).some((p) => p.startsWith(dir) && !isKeep(p)) ? pickBox(dir, `all of ${dir}`) : "");
+
 function renderPicks() {
   const all = $("#pickAll"), files = Object.keys(view.files).filter((p) => !isKeep(p) && isShown(p)), free = pickable();
   all.hidden = !view.pick;
@@ -2760,7 +2765,7 @@ function renderTree(added = [], updated = []) {
     const dirs = Object.keys(node.dirs).sort(byName).map((d) => {
       const path = `${prefix}${d}`;
       const open = view.closed.has(path) && !view.filter ? "" : " open";
-      return `<details data-dir="${escHtml(path)}"${open}><summary>${view.pick && Object.keys(view.files).some((p) => p.startsWith(`${path}/`) && !isKeep(p)) ? pickBox(`${path}/`, `all of ${path}`) : ""}${icon("folder", "when-closed")}${icon("folder-open", "when-open")}<span>${escHtml(d)}</span></summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
+      return `<details data-dir="${escHtml(path)}"${open}><summary>${view.pick ? folderBox(path + "/") : ""}${icon("folder", "when-closed")}${icon("folder-open", "when-open")}<span>${escHtml(d)}</span></summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
     });
     const files = node.files.sort(byName).map((f) => {
       const path = prefix + f;
@@ -3871,6 +3876,16 @@ function newStepId() {
   return `x${n}`;
 }
 
+/* the copy is a step of its own, so it starts from a custom step's code */
+function duplicateStep(i) {
+  const old = steps[i], name = old.name || BUILTIN_STEPS[old.id]?.name || "new_step";
+  const copy = { ...old, id: newStepId(), name: `${name}_copy`, on: true };
+  steps.splice(i + 1, 0, copy);
+  renderStepRows(`[data-step="${copy.id}"] .st-name`);
+  refreshPreview();
+  toast("Step duplicated", undoLast);
+}
+
 function initSteps() {
   const list = $("#stepList");
   const at = (e) => {
@@ -3911,17 +3926,7 @@ function initSteps() {
       if (open && !narrow.matches) $(".st-note", row).focus();
       return;
     }
-    if ("copy" in btn.dataset) {
-      // the copy is a step of its own, so it starts from a custom step's code
-      const { note, pkgs, cue, from, name } = steps[i];
-      const copy = { id: newStepId(), name: `${name || BUILTIN_STEPS[id]?.name || "new_step"}_copy`, on: true, note,
-        ...(pkgs ? { pkgs } : {}), ...(cue ? { cue } : {}), ...(from ? { from } : {}) };
-      steps.splice(i + 1, 0, copy);
-      renderStepRows(`[data-step="${copy.id}"] .st-name`);
-      refreshPreview();
-      toast("Step duplicated", undoLast);
-      return;
-    }
+    if ("copy" in btn.dataset) { duplicateStep(i); return; }
     const [step] = steps.splice(i, 1);
     if ("remove" in btn.dataset) {
       renderStepRows("#addStepBtn");
