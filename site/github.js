@@ -68,7 +68,8 @@ function publishOptions() {
 
 function suggestTopics(c) {
   return ["r", "reproducible-research", c.spatial && "spatial-analysis", c.targets && "targets",
-    c.quarto && "quarto", c.renv && "renv", c.docker && "docker"].filter(Boolean).join(", ");
+    c.quarto && "quarto", c.renv && "renv", c.docker && "docker",
+    ...c.keywords.map((k) => k.toLowerCase().replace(/\s+/g, "-"))].filter(Boolean).join(", ");
 }
 
 /* ── dialog state ────────────────────────────────────────────────────── */

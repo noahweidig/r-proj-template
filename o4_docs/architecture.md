@@ -45,7 +45,10 @@ site/
   (`body[data-pane]`). Call `setPane("form")` before you focus a form field.
 - `initJump()` — the strip of section names. Below 860px it sticks alone and the
   rest of the form heading scrolls away. Add `data-short` to a section whose
-  heading is too long for it.
+  heading is too long for it. At 430px and below, `#secNav` (a list plus previous
+  and next buttons) takes its place, and both follow the scroll position.
+- `initHints()` puts `.terse` on the form, which hides the `<small>` help lines.
+  It is a display choice kept in `localStorage`, outside the saved setup.
 - `installOnly` — catalogue packages that are installed but not attached.
   `hasPkg(c, id)` is true only for attached ones, so use it before you write a
   bare function call.

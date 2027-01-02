@@ -65,6 +65,7 @@ const TOGGLES = {
   ],
   pipeline: [
     { id: "useTargets", label: "targets", hint: "Reruns only the steps whose inputs changed" },
+    { id: "tarLean", adv: true, label: "Free memory between targets", hint: "Unloads each result after use. Slower, for large data", needs: "useTargets" },
     { id: "useSessionInfo", adv: true, label: "Session log", hint: "Writes sessionInfo() on every run" },
   ],
   report: [
@@ -75,6 +76,8 @@ const TOGGLES = {
     { id: "qDark", adv: true, label: "Dark mode switch", hint: "HTML only. Readers can change to a dark theme", needs: "useQuarto" },
     { id: "qFold", adv: true, label: "Fold code", hint: "HTML only. Readers click to open it", on: true, needs: "useQuarto" },
     { id: "qWarn", adv: true, label: "Show warnings", hint: "Prints R warnings and messages in the report", needs: "useQuarto" },
+    { id: "qTools", adv: true, label: "Code menu", hint: "HTML only. Readers can show, hide or copy all the code", needs: "useQuarto" },
+    { id: "qCache", adv: true, label: "Cache chunks", hint: "Reruns a chunk only when its code changes, not when its data does", needs: "useQuarto" },
     { id: "qBib", label: "References", hint: "Adds references.bib and a bibliography", needs: "useQuarto" },
     { id: "qEmbed", adv: true, label: "Single HTML file", hint: "Images and styles go inside the file, so you can email it", needs: "useQuarto" },
   ],
@@ -82,6 +85,7 @@ const TOGGLES = {
     { id: "useRenv", label: "renv", hint: "Pins R package versions", on: true },
     { id: "useUvr", label: "uvr", hint: "Fast package manager, replaces renv" },
     { id: "useRprofile", label: ".Rprofile and .Renviron", hint: "Session defaults and a secrets template", on: true },
+    { id: "noSci", adv: true, label: "Write numbers in full", hint: "100000 and not 1e+05", on: true, needs: "useRprofile" },
     { id: "useDocker", label: "Dockerfile", hint: "Pins the operating system and R version" },
   ],
   github: [
@@ -89,6 +93,7 @@ const TOGGLES = {
     { id: "ciRun", label: "Run the pipeline in CI", hint: "Off keeps the install, lint and test steps", on: true, needs: "useGithub" },
     { id: "ciPR", adv: true, label: "Check pull requests", hint: "Off runs CI on pushes only", on: true, needs: "useGithub" },
     { id: "ciSkipDocs", adv: true, label: "Skip text-only changes", hint: "No run when a commit changes only Markdown files", needs: "useGithub" },
+    { id: "ciCancel", adv: true, label: "Cancel outdated runs", hint: "A new push stops the run before it", on: true, needs: "useGithub" },
     { id: "ciWeekly", label: "Scheduled run", hint: "Catches packages that break between commits", needs: "useGithub" },
     { id: "ciArtifacts", adv: true, label: "Keep CI outputs", hint: "Attaches figures and tables to each run", needs: "ciRun" },
     { id: "ciPages", label: "Publish the report", hint: "Puts the HTML report on GitHub Pages", needs: "useGithub" },
@@ -570,6 +575,7 @@ const FIELD_IDS = [
   "ciFreq", "ciTimeout", "lfsPatterns", "readmeExtra",
   "conflictPrefs", "qSections", "qTocSide", "pdfPaper", "pdfFont", "pdfMargin", "rWarn", "rprofileExtra", "aptPkgs", "ciBranch", "licHolder",
   "dataUrl", "rawFile", "cleanFmt",
+  "keywords", "cleanName", "figName", "qSubtitle", "qTables", "qLayout", "ciHour", "ciKeepDays", "depFreq", "lintOff", "maxFileMb",
 ];
 
 function getFormState() {
@@ -669,6 +675,7 @@ function readData(spatial) {
     dataUrl, zipFile,
     rawFile: fileName($("#rawFile").value) || named || `data.${spatial ? "geojson" : "csv"}`,
     cleanFmt: $("#cleanFmt").value,
+    cleanName: stepName($("#cleanName").value, "data_clean"),
   };
 }
 
@@ -689,6 +696,7 @@ function readConfig() {
     authors,
     email:   lead.email,
     desc:    $("#description").value.trim(),
+    keywords: [...new Set($("#keywords").value.split(",").map((k) => k.trim()).filter(Boolean))],
     spatial,
     pkgs,
     crsProj: $("#crsProj").value.trim() || "5070",
@@ -702,6 +710,20 @@ function readConfig() {
     steps:     resolveSteps(numbering),
     dirs:      resolveDirs(numbering),
     reportName: stepName($("#reportName").value, "report_data"),
+    qSubtitle: $("#qSubtitle").value.trim(),
+    qTables:   $("#qTables").value,
+    qLayout:   $("#qLayout").value,
+    qTools:    $("#qTools").checked,
+    qCache:    $("#qCache").checked,
+    figName:   stepName($("#figName").value, spatial ? "map" : "chart"),
+    noSci:     $("#noSci").checked,
+    tarLean:   $("#tarLean").checked,
+    ciCancel:  $("#ciCancel").checked,
+    ciHour:    Math.round(num("ciHour")),
+    ciKeepDays: Math.round(num("ciKeepDays")),
+    depFreq:   $("#depFreq").value,
+    lintOff:   lines("#lintOff").flatMap((l) => l.split(/[\s,]+/)).filter(Boolean),
+    maxFileMb: num("maxFileMb"),
     qTheme:    $("#qTheme").value,
     qToc:      $("#qToc").checked,
     qNumber:   $("#qNumber").checked,
@@ -976,8 +998,8 @@ const readRaw = (c) => `${readerFor(c, c.rawFile)}(file.path(DATA_RAW, "${c.rawF
 
 /* Parquet can't hold sf geometry, so spatial data stays in a GeoPackage */
 function cleanFile(c, geo = c.spatial) {
-  if (c.cleanFmt === "rds" || (c.cleanFmt === "parquet" && !geo)) return `data_clean.${c.cleanFmt}`;
-  return geo ? "data_clean.gpkg" : "data_clean.csv";
+  if (c.cleanFmt === "rds" || (c.cleanFmt === "parquet" && !geo)) return `${c.cleanName}.${c.cleanFmt}`;
+  return `${c.cleanName}.${geo ? "gpkg" : "csv"}`;
 }
 const cleanPathR = (c, geo) => `file.path(DATA_CLEAN, "${cleanFile(c, geo)}")`;
 const readClean = (c) => `${readerFor(c, cleanFile(c))}(${cleanPathR(c)})`;
@@ -1049,12 +1071,12 @@ function exampleCode(c) {
   ];
   return {
     raw: stepById(c, "dl") ? read("DATA_RAW", "data") : source,
-    readClean: read("DATA_CLEAN", "data_clean"),
+    readClean: read("DATA_CLEAN", c.cleanName),
     clean,
     download: geo
       ? [`raw <- ${source}`, "unlink(dest)", "st_write(st_transform(raw, CRS_GEO), dest, quiet = TRUE)"]
       : [vroom ? 'vroom_write(airquality, dest, delim = ",")' : "write.csv(airquality, dest, row.names = FALSE)"],
-    write: writeOther(c, geo) ? [writeOther(c, geo)] : callLines(c, writer, ["clean", `file.path(DATA_CLEAN, "data_clean.${geo ? "gpkg" : "csv"}")`, ...writerArgs]),
+    write: writeOther(c, geo) ? [writeOther(c, geo)] : callLines(c, writer, ["clean", cleanPathR(c, geo), ...writerArgs]),
     model: geo ? "results <- lm(sid74 ~ bir74, data = clean)" : "results <- lm(ozone ~ temp + wind, data = clean)",
     plot: geo
       ? ["p <- ggplot(clean) +", `${step}geom_sf(aes(fill = sid_rate)) +`, `${step}scale_fill_viridis_c() +`,
@@ -1117,7 +1139,7 @@ function genModelScript(c) {
     .join("\n");
 }
 
-const figFile = (c, ext = c.fig.ext) => `${c.spatial ? "map" : "chart"}.${ext}`;
+const figFile = (c, ext = c.fig.ext) => `${c.figName}.${ext}`;
 const figArgs = (c) => figOpts(c).join(", ");
 const figExts = (c) => [c.fig.ext, c.fig.also].filter(Boolean);
 const usesSvg = (c) => !!stepById(c, "viz") && figExts(c).includes("svg");
@@ -1158,12 +1180,17 @@ function genVizScript(c) {
     .join("\n");
 }
 
+/* HTML options for the code menu, tables and page width */
+const qmdPage = (c) => [c.qTools && "code-tools: true", c.qTables && `df-print: ${c.qTables}`, c.qLayout && `page-layout: ${c.qLayout}`]
+  .filter(Boolean).map((l) => `    ${l}`);
+
 function qmdFormatBlock(c) {
   const fmt = c.quartoFmt;
   const common = [...(c.qToc ? ["    toc: true"] : []), ...(c.qNumber ? ["    number-sections: true"] : [])];
   const html = ["  html:", ...common, ...(c.qToc ? [`    toc-depth: ${c.qTocDepth}`] : []),
     ...(c.qToc && c.qTocSide !== "right" ? [`    toc-location: ${c.qTocSide}`] : []), `    code-fold: ${c.qFold}`,
-    ...(c.qEmbed ? ["    embed-resources: true"] : []), 
+    ...(c.qEmbed ? ["    embed-resources: true"] : []),
+    ...qmdPage(c),
     ...(c.qDark ? ["    theme:", `      light: ${c.qTheme === "darkly" ? "cosmo" : c.qTheme}`, "      dark: darkly"] : [`    theme: ${c.qTheme}`])];
   const block = (name, extra = []) => {
     const body = [...common, ...extra];
@@ -1198,22 +1225,26 @@ function genQmd(c) {
   return [
     "---",
     `title: "${c.name}"`,
+    ...(c.qSubtitle ? [`subtitle: ${JSON.stringify(c.qSubtitle)}`] : []),
     ...(c.authors.length > 1
       ? ["author:", ...c.authors.flatMap((a) => [`  - name: "${a.name}"`, ...(a.email ? [`    email: "${a.email}"`] : []),
           ...(a.orcid ? [`    orcid: "${a.orcid}"`] : [])])]
       : [`author: "${c.author}"`]),
     ...(c.qDate === "none" ? [] : ["date: " + (c.qDate === "fixed" ? `"${c.date}"` : c.qDate)]),
+    ...(c.keywords.length ? [`keywords: [${c.keywords.map((k) => JSON.stringify(k)).join(", ")}]`] : []),
     ...(c.qLang === "en" || badLang(c) ? [] : [`lang: ${c.qLang}`]),
     ...qmdFormatBlock(c),
     "execute:",
     `  echo: ${c.qEcho}`,
     `  warning: ${c.qWarn}`,
     `  message: ${c.qWarn}`,
+    ...(c.qCache ? ["  cache: true"] : []),
     ...(c.qBib ? ["bibliography: references.bib"] : []),
     "---",
     "",
     "```{r setup}",
     "#| include: false",
+    ...(c.qCache ? ["#| cache: false"] : []), // packages and the plot theme have to load on every render
     'source(here::here("R", "config.R"))',
     "```",
     "",
@@ -1364,6 +1395,7 @@ function treeNotes(c) {
     "run.R": "run the whole pipeline with one Rscript",
     "_targets.R": "DAG pipeline, run with targets::tar_make()",
     "Dockerfile": "pinned rocker image",
+    ".dockerignore": "files kept out of the Docker image",
     ".devcontainer/devcontainer.json": "VS Code / Codespaces environment",
     ".lintr": "lintr rules",
     "air.toml": "air formatter config",
@@ -1657,6 +1689,7 @@ function genTargetsFile(c) {
     "tar_option_set(",
     `  packages = c(${pkgList}),`,
     ...(c.tarError !== "stop" ? [`  error = "${c.tarError}",`] : []),
+    ...(c.tarLean ? ['  memory = "transient",', "  garbage_collection = TRUE,"] : []),
     ...(c.tarWorkers > 1 ? [`  controller = crew::crew_controller_local(workers = ${c.tarWorkers}),`] : []),
     '  format = "rds"',
     ")",
@@ -1751,7 +1784,7 @@ function genRprofile(c) {
     "# Quieter, friendlier defaults",
     "options(",
     "  stringsAsFactors = FALSE,",
-    "  scipen = 999,",
+    ...(c.noSci ? ["  scipen = 999,"] : []),
     '  warnPartialMatchArgs = TRUE,',
     ...(c.rWarn ? [`  warn = ${c.rWarn}, # ${c.rWarn === "1" ? "show warnings as they happen" : "turn warnings into errors"}`] : []),
     ...(c.cranRepo === "snapshot" && c.cranDate
@@ -1842,6 +1875,12 @@ function genDockerfile(c) {
   return L.join("\n");
 }
 
+/* what `COPY . .` leaves out: local secrets, Git history and files that R rebuilds */
+function genDockerignore(c) {
+  return [".git", ".Renviron.local", ".Rproj.user", ".Rhistory", ".RData", ".quarto",
+    ...(c.renv ? ["renv/library", "renv/staging"] : []), ...(c.uvr ? [".uvr"] : []), ...(c.targets ? ["_targets"] : []), ""].join("\n");
+}
+
 function dockerCmd(c) {
   if (c.targets) return 'CMD ["Rscript", "-e", "targets::tar_make()"]';
   return `CMD ["${useMake(c) ? "make" : "Rscript"}", "${useMake(c) ? "all" : "run.R"}"]`;
@@ -1870,12 +1909,15 @@ function genTestthatTest(c) {
   ].join("\n");
 }
 
+const isLinter = (name) => /^[a-z]\w*_linter$/.test(name);
+
 function genLintr(c) {
+  const off = [...new Set([...c.lintOff.filter(isLinter), "commented_code_linter"])];
   return [
     "linters: linters_with_defaults(",
-    `    line_length_linter(${c.lineWidth}),`,
-    `    object_name_linter(c("${c.nameStyle}", "symbols")),`,
-    "    commented_code_linter = NULL",
+    ...(off.includes("line_length_linter") ? [] : [`    line_length_linter(${c.lineWidth}),`]),
+    ...(off.includes("object_name_linter") ? [] : [`    object_name_linter(c("${c.nameStyle}", "symbols")),`]),
+    ...off.map((name, i) => `    ${name} = NULL${i < off.length - 1 ? "," : ""}`),
     "  )",
     "encoding: \"UTF-8\"",
     "",
@@ -1933,6 +1975,7 @@ function genPrecommit(c) {
     "      - id: end-of-file-fixer",
     "      - id: trailing-whitespace",
     "      - id: check-added-large-files",
+    ...(c.maxFileMb === 0.5 ? [] : [`        args: ["--maxkb=${Math.round(c.maxFileMb * 1000)}"]`]), // 500 KB is the hook's own limit
     "",
   );
   return L.join("\n");
@@ -1961,13 +2004,14 @@ function genCitation(c) {
   if (c.ghRepo) L.push(`repository-code: "https://github.com/${c.ghRepo}"`);
   L.push(`date-released: "${c.date}"`);
   if (c.license !== "none") L.push(`license: ${c.license}`);
+  if (c.keywords.length) L.push("keywords:", ...c.keywords.map((k) => `  - ${JSON.stringify(k)}`));
   if (c.desc) L.push(`abstract: "${c.desc.replace(/"/g, "'")}"`);
   L.push("");
   return L.join("\n");
 }
 
 function genDataDictCsv(c) {
-  const file = c.cleanFmt ? cleanFile(c) : "data_clean.csv";
+  const file = c.cleanFmt ? cleanFile(c) : `${c.cleanName}.csv`;
   return [
     "file,variable,type,units,description",
     `${file},id,integer,,unique record identifier`,
@@ -2067,7 +2111,7 @@ function ciInstall(c, version) {
   return steps;
 }
 
-const CI_CRON = { daily: "17 6 * * *", weekly: "17 6 * * 1", monthly: "17 6 1 * *" };
+const CI_CRON = { daily: "* * *", weekly: "* * 1", monthly: "1 * *" };
 
 function genCI(c) {
   const cid = projDirs(c);
@@ -2085,12 +2129,10 @@ function genCI(c) {
     ...skipDocs,
     ...(c.ciPR ? ["  pull_request:", ...skipDocs] : []),
     "  workflow_dispatch:",
-    ...(c.ciWeekly ? ["  schedule:", `    - cron: "${CI_CRON[c.ciFreq] || CI_CRON.weekly}"`] : []), "",
+    ...(c.ciWeekly ? ["  schedule:", `    - cron: "17 ${c.ciHour} ${CI_CRON[c.ciFreq] || CI_CRON.weekly}"`] : []), "",
     "permissions:",
     "  contents: read", "",
-    "concurrency:",
-    "  group: ${{ github.workflow }}-${{ github.ref }}",
-    "  cancel-in-progress: true", "",
+    ...(c.ciCancel ? ["concurrency:", "  group: ${{ github.workflow }}-${{ github.ref }}", "  cancel-in-progress: true", ""] : []),
     "jobs:",
     "  run:",
     ...(matrix ? ["    strategy:", "      fail-fast: false", "      matrix:",
@@ -2131,7 +2173,8 @@ function genCI(c) {
       "        with:",
       `          name: outputs${matrix ? "-${{ matrix.os }}-${{ matrix.r }}" : ""}`,
       `          path: ${cid.outputs}/`,
-      "          if-no-files-found: ignore"] : [])
+      "          if-no-files-found: ignore",
+      ...(c.ciKeepDays === 90 ? [] : [`          retention-days: ${c.ciKeepDays}`])] : [])
   );
   return steps.join("\n") + "\n";
 }
@@ -2284,14 +2327,14 @@ function genGhPrTemplate() {
   ].join("\n");
 }
 
-function genDependabot() {
+function genDependabot(c) {
   return [
     "version: 2",
     "updates:",
     "  - package-ecosystem: \"github-actions\"",
     "    directory: \"/\"",
     "    schedule:",
-    "      interval: \"monthly\"",
+    `      interval: "${c.depFreq}"`,
     "",
   ].join("\n");
 }
@@ -2357,6 +2400,7 @@ function genZenodo(c) {
     description: c.desc || "A reproducible R research project.",
     upload_type: "software",
     creators,
+    ...(c.keywords.length ? { keywords: c.keywords } : {}),
   };
   if (c.license !== "none" && licMap[c.license]) obj.license = licMap[c.license];
   return JSON.stringify(obj, null, 2) + "\n";
@@ -2393,7 +2437,7 @@ function generateFiles(c) {
   if (c.uvr) f["uvr/README.md"] = genUvrReadme(c);
   if (c.renv) f["renv/README.md"] = genRenvReadme(c);
   if (c.rprofile) { f[".Rprofile"] = genRprofile(c); f[".Renviron"] = genRenviron(c); }
-  if (c.docker) f["Dockerfile"] = genDockerfile(c);
+  if (c.docker) { f["Dockerfile"] = genDockerfile(c); f[".dockerignore"] = genDockerignore(c); }
   if (c.testthat) {
     f["tests/testthat.R"] = genTestthatRunner();
     f["tests/testthat/test-clean.R"] = genTestthatTest(c);
@@ -2428,7 +2472,7 @@ function generateFiles(c) {
     f[".github/ISSUE_TEMPLATE/bug_report.yml"] = genGhIssueBug();
     f[".github/ISSUE_TEMPLATE/feature_request.yml"] = genGhIssueFeature();
     f[".github/PULL_REQUEST_TEMPLATE.md"] = genGhPrTemplate();
-    f[".github/dependabot.yml"] = genDependabot();
+    f[".github/dependabot.yml"] = genDependabot(c);
   }
   Object.entries(c.ownFiles).forEach(([key, text]) => { f[ownPath(c, key)] = text; });
   if (f["README.md"] !== undefined) return f; // the user's own README
@@ -2888,7 +2932,8 @@ function showFields(c) {
     conflictField: hasPkg(c, "conflicted"), attachGroup: c.pkgs.length > 0, tocSideField: c.qToc,
     pdfFields: c.quarto && ["pdf", "both"].includes(c.quartoFmt), holderField: !["none", "CC0-1.0"].includes(c.license),
     rprofileFields: c.rprofile, workerField: hasFuture(c), targetsFields: c.targets, tocField: c.qToc, cranDateField: c.cranRepo === "snapshot",
-    ciFreqField: c.ciWeekly, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
+    ciFreqField: c.ciWeekly, ciHourField: c.ciWeekly, keepDaysField: c.ciRun && c.ciArtifacts, depField: c.ghTemplates,
+    lintOffField: c.lintr, maxFileField: c.precommit, lfsField: c.lfs.length > 0 || $("#useLfs").checked };
   $("#cranNote").textContent = c.rprofile || c.docker ? "Written to .Rprofile and the Dockerfile" : "Has no effect until .Rprofile or Dockerfile is on";
   Object.entries(shown).forEach(([id, on]) => { $(`#${id}`).hidden = !on; });
   Object.values(TOGGLES).flat().filter((t) => t.needs).forEach((t) => {
@@ -2933,6 +2978,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
     $(".st-num", row).textContent = step ? numPrefix(on.indexOf(step) + 1, c.numbering) : "off";
   });
 
+  renderGroupButtons();
   renderAttach(c);
   renderStepInputs();
   $$("#stepList .st-rerun").forEach((el) => { el.hidden = !c.targets; });
@@ -2953,6 +2999,7 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
  * [is it a problem, field to focus, message].
  * ----------------------------------------------------------------------- */
 const badPrefs = (c) => hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f));
+const badLinters = (c) => c.lintr && c.lintOff.some((n) => !isLinter(n));
 const badApt = (c) => c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p));
 const badBranches = (c) => c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b));
 
@@ -3007,6 +3054,7 @@ function findProblems(c) {
     [Math.max(inches(c, c.fig.width), inches(c, c.fig.height)) > 50, "#figWidth", "ggsave() stops at figures over 50 inches. Check the size and its units."],
     [Math.min(inches(c, c.fig.width), inches(c, c.fig.height)) < 1, "#figWidth", "A figure side is under 1 inch. Check the size and its units."],
     [c.fig.bg === "transparent" && figExts(c).includes("jpeg"), "#figBg", "JPEG files can't be transparent."],
+    [badLinters(c), "#lintOff", "A linter name ends in _linter, such as object_usage_linter. Other names are skipped."],
     [badApt(c), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
     [badBranches(c), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
@@ -3087,6 +3135,21 @@ function initPackageInfo() {
   });
 }
 
+/* the line of help under each setting can be turned off */
+function initHints() {
+  const btn = $("#hintsBtn"), key = "rpt-hints";
+  const show = (on) => {
+    $("#cfgForm").classList.toggle("terse", !on);
+    $("span", btn).textContent = on ? "Hide descriptions" : "Show descriptions";
+  };
+  try { show(localStorage.getItem(key) !== "0"); } catch { /* storage unavailable */ }
+  btn.addEventListener("click", () => {
+    const on = $("#cfgForm").classList.contains("terse");
+    show(on);
+    try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* storage unavailable */ }
+  });
+}
+
 /* the row of buttons at the end of each section */
 function initSectionFeet() {
   let open = [];
@@ -3131,7 +3194,20 @@ function initJump() {
     if (!btn) return;
     openSection($(`[data-sec="${btn.dataset.jump}"]`));
   });
+  const pick = $("#secPick"), shownSecs = () => secs.filter((s) => !s.classList.contains("miss"));
+  pick.innerHTML = secs.map((s) => `<option value="${s.dataset.sec}">${$("h3", s).textContent}</option>`).join("");
+  pick.addEventListener("change", () => openSection($(`[data-sec="${pick.value}"]`)));
+  $$("#secNav [data-by]").forEach((btn) => btn.addEventListener("click", () => {
+    const list = shownSecs(), at = list.findIndex((s) => s.dataset.sec === pick.value), next = list[at + Number(btn.dataset.by)];
+    if (!next) return;
+    if (!$("#cfgForm").classList.contains("finding")) list[at].open = false;
+    openSection(next);
+  }));
   const mark = markSection = (sec) => {
+    const list = shownSecs();
+    pick.value = sec.dataset.sec;
+    $('#secNav [data-by="-1"]').disabled = sec === list[0];
+    $('#secNav [data-by="1"]').disabled = sec === list.at(-1);
     const btn = $(`[data-jump="${sec.dataset.sec}"]`, strip);
     if (btn.hasAttribute("aria-current")) return;
     $("[aria-current]", strip)?.removeAttribute("aria-current");
@@ -3141,9 +3217,10 @@ function initJump() {
   let queued = false;
   const sync = () => {
     queued = false;
-    if (!strip.offsetParent) return;
-    const edge = strip.getBoundingClientRect().bottom + 24;
-    const shown = secs.filter((s) => !s.classList.contains("miss"));
+    const bar = [strip, $("#secNav")].find((el) => el.offsetParent); // the narrowest screens get the list
+    if (!bar) return;
+    const edge = bar.getBoundingClientRect().bottom + 24;
+    const shown = shownSecs();
     const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
     const here = atEnd && shown.at(-1)?.getBoundingClientRect().top < innerHeight ? null
       : shown.findLast((s) => s.getBoundingClientRect().top <= edge) || shown[0];
@@ -3205,6 +3282,7 @@ function renderResets() {
     btn.hidden = !n;
     btn.textContent = `Reset ${n} change${n === 1 ? "" : "s"}`;
     $(`[data-jump="${sec.dataset.sec}"]`).classList.toggle("has-changes", n > 0);
+    $(`#secPick [value="${sec.dataset.sec}"]`).textContent = $("h3", sec).textContent + (n ? ` (${n})` : "");
   });
   $("#changedCount").textContent = total || "";
   $("#changedBtn").setAttribute("aria-label", total ? `Changed settings, ${total}` : "Changed settings");
@@ -3331,6 +3409,7 @@ function filterSettings() {
     $$(".pkg-group", sec).forEach((g) => g.classList.toggle("miss", !$(".pkg:not(.miss, [hidden])", g)));
     sec.classList.toggle("miss", !any);
     $(`[data-jump="${sec.dataset.sec}"]`).hidden = !any;
+    $(`#secPick [value="${sec.dataset.sec}"]`).disabled = !any;
     if (any) hits++;
     if (finding) sec.open = any;
     else if (openBefore) sec.open = openBefore[i];
@@ -3417,9 +3496,27 @@ function renderToggles() {
 function renderPackages() {
   const groups = [...new Set(PACKAGES.map((p) => p.group))];
   $("#pkgGrid").innerHTML = groups.map((g) =>
-    `<div class="pkg-group"><p>${g}</p>` + PACKAGES.filter((p) => p.group === g).map((p) =>
+    `<div class="pkg-group"><p>${g}<button type="button" class="linkish" data-all="${g}"></button></p>` + PACKAGES.filter((p) => p.group === g).map((p) =>
       `<label class="pkg" title="${escHtml(p.comment)}"><input type="checkbox" value="${p.id}"${p.core ? " checked" : ""} /><code>${p.label}</code><small>${escHtml(p.comment)}</small></label>`).join("") +
     "</div>").join("");
+}
+
+/* each group's button selects all of it, or clears it when all are on */
+const groupIsOn = (group) => !$("input:not(:checked)", group);
+
+function renderGroupButtons() {
+  $$("#pkgGrid [data-all]").forEach((btn) => {
+    const label = groupIsOn(btn.closest(".pkg-group")) ? "Clear" : "Select all";
+    btn.textContent = label;
+    btn.setAttribute("aria-label", `${label}: ${btn.dataset.all}`);
+  });
+}
+
+function toggleGroup(group) {
+  const on = !groupIsOn(group);
+  $$("input", group).forEach((input) => { input.checked = on; });
+  markPreset(null);
+  refreshPreview({ follow: true });
 }
 
 function syncSpatialPackages({ keep = false } = {}) {
@@ -3560,6 +3657,7 @@ function goActions() {
     act("file-search", "Find packages in my files", clickOn("#readPkgBtn")),
     act("file-braces", "Export as JSON", clickOn("#exportCfgBtn")),
     act("upload", "Import from JSON", clickOn("#importCfgBtn")),
+    act("info", $("#hintsBtn").textContent, clickOn("#hintsBtn")),
     act("moon", "Switch theme", clickOn("#themeToggle")),
     act("rotate-ccw", "Reset everything", clickOn("#resetBtn")),
     ...presets,
@@ -3983,7 +4081,8 @@ function initTools() {
 
   $$(".menu").forEach((menu) => {
     document.addEventListener("click", (e) => {
-      if (menu.open && (!menu.contains(e.target) || e.target.closest("button, a"))) menu.open = false;
+      if (menu.open && (!menu.contains(e.target) || e.target === menu || // its own backdrop on phones
+         e.target.closest("button, a"))) menu.open = false;
     });
     menu.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -4014,6 +4113,10 @@ function initTools() {
   });
   // runs before the form's own input handler, which refreshes the preview
   $("#attachList").addEventListener("input", (e) => installOnly[e.target.checked ? "delete" : "add"](e.target.value));
+  $("#pkgGrid").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-all]");
+    if (btn) toggleGroup(btn.closest(".pkg-group"));
+  });
   $("#expandBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = true; }));
   $("#collapseBtn").addEventListener("click", () => $$("#cfgForm .sec").forEach((s) => { s.open = false; }));
 
@@ -4083,6 +4186,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initFieldResets();
   initSectionFeet();
   initPackageInfo();
+  initHints();
   initNextSteps();
   initJump();
   initTheme();
@@ -4106,7 +4210,7 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (e) => e.preventDefault());
   form.addEventListener("input", (e) => {
     const el = e.target;
-    if (el.type === "file" || el.id === "findSetting") return;
+    if (el.type === "file" || ["findSetting", "secPick"].includes(el.id)) return;
     if (el.value) el.removeAttribute("aria-invalid");
     if (el.id === "spatial") syncSpatialPackages();
     if (el.id === "useRenv" && el.checked) $("#useUvr").checked = false;
