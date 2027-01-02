@@ -473,7 +473,10 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .panes .has-news::after { top: 5px; right: calc(50% - 16px); }
   #checksCount { position: absolute; top: 2px; left: calc(50% + 4px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--yellow); color: #14202e; font-size: .7rem; line-height: 17px; text-align: center; }
   #checks > div { right: 12px; left: 12px; width: auto; bottom: calc(100% + 6px); }
-  #formError { padding: 6px 8px 2px; }
+  /* above the tab bar: inside it, the zero-width tabs would share its line */
+  #formError { position: absolute; inset: auto 0 100%; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--bg); overflow-wrap: anywhere; }
+  /* Safari can leave a gap below a fixed bar */
+  body:not([data-pane="files"]) .ship::after { content: ""; position: absolute; inset: 100% 0 auto; height: 120px; background: var(--bg); }
   #siteMenu { display: block; }
   #siteMenu > div { min-width: 210px; }
   body { padding-bottom: calc(59px + env(safe-area-inset-bottom)); }
