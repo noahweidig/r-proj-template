@@ -32,7 +32,8 @@ site/
 ### How `app.js` is organised
 
 - `PACKAGES` — the package catalogue (order = load order in `R/config.R`).
-- `TOGGLES` — every on/off option, grouped; rendered into the form.
+- `TOGGLES` — every on/off option, grouped; rendered into the form. `needs` names the
+  option it belongs to, and `also` a second one that has to be on.
 - `PRESETS` — named starting points that patch the form.
 - `steps`, `edits`, `skipped`, `ownFiles` — setup that has no form field of its
   own: the pipeline step list, hand-edited files, files left out, and files the
@@ -63,6 +64,10 @@ site/
   The zip and the GitHub push both use it.
 - `fileKey()` — the name `edits` and `skipped` are stored under. It stays the
   same when a folder, step or numbering style is renamed.
+- `view.pick` — the **Choose** mode of the file list, with a box for each file and folder.
+  It changes `skipped`. `isRequired()` files can't be cleared.
+- `placeChanged()` — moves the Changed button into the toolbar at 560px and below, where the
+  Find box is hidden because **Go to** in the tab bar does the same.
 - `refreshPreview()` — shows the files in the file browser, autosaves, and
   records an undo step. With `follow`, it opens a file the change affected.
 - `.adv` — marks a setting that few projects change (`adv: true` in `TOGGLES`, or

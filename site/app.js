@@ -102,6 +102,7 @@ const TOGGLES = {
   quality: [
     { id: "useTestthat", label: "testthat", hint: "A tests/ folder with a first test" },
     { id: "useLintr", label: "lintr", hint: ".lintr and .editorconfig" },
+    { id: "ciLint", adv: true, label: "Lint problems fail CI", hint: "Off only lists them in the log", needs: "useLintr", also: "useGithub" },
     { id: "useAir", label: "air", hint: "Formatter settings and a CI format check" },
     { id: "useAirPersistentLineBreaks", adv: true, label: "Keep manual line breaks", hint: "air leaves your own line breaks alone", on: true, needs: "useAir" },
     { id: "usePrecommit", adv: true, label: "pre-commit", hint: "Checks on every commit" },
@@ -121,7 +122,7 @@ const TOGGLES = {
 };
 
 /* an option is hidden unless the one it needs is on, and so on up */
-const isMet = (t) => !t.needs || ($(`#${t.needs}`).checked && isMet(Object.values(TOGGLES).flat().find((x) => x.id === t.needs)));
+const isMet = (t) => !t.needs || ((!t.also || $(`#${t.also}`).checked) && $(`#${t.needs}`).checked && isMet(Object.values(TOGGLES).flat().find((x) => x.id === t.needs)));
 
 /* ── presets ─────────────────────────────────────────────────────────────
  * Each preset patches the form. Keys map to element ids; pkgs lists which
@@ -255,6 +256,7 @@ function resolveSteps(numbering) {
       note: s.note.trim(),
       from: active.slice(0, i).some((x) => x.id === s.from) ? s.from : "", // "" is the clean data
       pkgs: stepPkgs(s).filter((p) => PKG_NAME.test(p)),
+      cue: s.cue || "",
       help: s.note.trim() || (b?.name === name ? b.help : `Run ${name}`),
     };
   });
@@ -280,11 +282,14 @@ const projDirs = (c) => c.dirs;
 const stepById = (c, id) => c.steps.find((s) => s.id === id);
 const reportFile = (c) => `${numPrefix(c.steps.length + 1, c.numbering)}${c.reportName}.qmd`;
 
+const CUES = [["", "When its inputs change"], ["always", "Every time"], ["never", "Only if it has no result"]];
+const cueOptions = (now) => CUES.map(([v, t]) => `<option value="${v}"${v === now ? " selected" : ""}>${t}</option>`).join("");
+
 function renderStepRows(focus) {
   $("#stepList").innerHTML = steps.map((s, i) => {
     const b = BUILTIN_STEPS[s.id];
     const label = escHtml(s.name || b?.name || "new step");
-    const open = !!s.note || !!s.from || !!s.pkgs || openNotes.has(s.id);
+    const open = !!s.note || !!s.from || !!s.pkgs || !!s.cue || openNotes.has(s.id);
     return `<li class="step-row${s.on ? "" : " off"}${open ? " open" : ""}" data-step="${escHtml(s.id)}">` +
       `<span class="st-grip" title="Drag to reorder" aria-hidden="true">${icon("grip-vertical")}</span>` +
       `<span class="opt"><input type="checkbox" class="st-on"${s.on ? " checked" : ""} aria-label="Include ${label}" /></span>` +
@@ -292,11 +297,13 @@ function renderStepRows(focus) {
       `<input type="text" class="st-name" value="${escHtml(s.name)}" placeholder="${b?.name || "explore_data"}" aria-label="Step ${i + 1} name" spellcheck="false" autocapitalize="none" />` +
       `<span class="st-acts"><button type="button" class="icon-btn" data-move="-1" aria-label="Move ${label} up"${i ? "" : " disabled"}>${icon("chevron-up")}</button>` +
       `<button type="button" class="icon-btn" data-move="1" aria-label="Move ${label} down"${i < steps.length - 1 ? "" : " disabled"}>${icon("chevron-down")}</button>` +
+      `<button type="button" class="icon-btn" data-copy aria-label="Duplicate ${label}" title="Duplicate"${steps.length >= MAX_STEPS ? " disabled" : ""}>${icon("copy-plus")}</button>` +
       (b ? "" : `<button type="button" class="icon-btn" data-remove aria-label="Remove ${label}">${icon("x")}</button>`) + "</span>" +
       `<button type="button" class="icon-btn st-more" data-note aria-expanded="${open}" aria-label="Options for ${label}" title="Options">${icon("settings-2")}</button>` +
       `<div class="st-opts"${open ? "" : " hidden"}><input type="text" class="st-note" value="${escHtml(s.note)}" maxlength="200" placeholder="What this step does" aria-label="Step ${i + 1} description" />` +
       `<label class="st-reads"><span>Packages</span><input type="text" class="st-pkgs" value="${escHtml(s.pkgs)}" maxlength="200" placeholder="Used only in this step" autocapitalize="none" spellcheck="false" /></label>` +
-      (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) + "</div></li>";
+      (b ? "" : `<label class="st-reads"><span>Reads</span><select class="st-from"></select></label>`) +
+      `<label class="st-reads st-rerun"><span>Reruns</span><select class="st-cue">${cueOptions(s.cue || "")}</select></label></div></li>`;
   }).join("");
   $("#addStepBtn").disabled = steps.length >= MAX_STEPS;
   if (focus) $(focus)?.focus();
@@ -323,6 +330,7 @@ function readSavedSteps(saved) {
     .filter((s) => s && /^\w{1,20}$/.test(s.id) && s.id !== "rpt" && !seen.has(s.id) && seen.add(s.id))
     .map((s) => ({ id: s.id, name: String(s.name ?? "").slice(0, 60), on: s.on !== false, note: String(s.note ?? "").slice(0, 200),
       ...(s.pkgs ? { pkgs: String(s.pkgs).slice(0, 200) } : {}),
+      ...(["always", "never"].includes(s.cue) ? { cue: s.cue } : {}),
       ...(typeof s.from === "string" && /^\w{1,20}$/.test(s.from) && !BUILTIN_STEPS[s.id] ? { from: s.from } : {}) }));
   return out.concat(defaultSteps().filter((s) => !seen.has(s.id)).map((s) => ({ ...s, on: false })));
 }
@@ -555,7 +563,7 @@ const FIELD_IDS = [
   "projName", "author", "email", "orcid", "description",
   "crsProj", "crsGeo", "seed", "rversion", "numbering", "license", "runner", "quartoFmt", "ghOwner",
   ...Object.values(DIR_FIELDS), "reportName", "qTheme",
-  "plotTheme", "plotBase", "figFormat", "figWidth", "figHeight", "figDpi",
+  "plotTheme", "plotBase", "figFormat", "figWidth", "figHeight", "figDpi", "figUnits", "figAlso", "figBg", "qDate", "qLang",
   "dockerBase", "ciOs", "ciR", "lineWidth", "indentWidth", "nameStyle",
   "starter", "scriptHeader", "ignoreExtra",
   "workers", "tarError", "tarWorkers", "qTocDepth", "figPalette", "figLegend", "cranRepo", "cranDate", "envVars",
@@ -715,7 +723,11 @@ function readConfig() {
     rdRun:     $("#rdRun").checked,
     plotTheme: $("#plotTheme").value,
     plotBase:  num("plotBase"),
-    fig: { ext: $("#figFormat").value, width: num("figWidth"), height: num("figHeight"), dpi: Math.round(num("figDpi")) },
+    fig: { ext: $("#figFormat").value, width: num("figWidth"), height: num("figHeight"), dpi: Math.round(num("figDpi")),
+      units: $("#figUnits").value, bg: $("#figBg").value, also: $("#figAlso").value === $("#figFormat").value ? "" : $("#figAlso").value },
+    qDate:     $("#qDate").value,
+    qLang:     $("#qLang").value.trim() || "en",
+    ciLint:    $("#ciLint").checked,
     dockerBase: $("#dockerBase").value,
     ciRun:     $("#ciRun").checked,
     ciWeekly:  $("#ciWeekly").checked,
@@ -904,6 +916,7 @@ function genConfig(c) {
       ? `theme_set(theme_${c.plotTheme}(base_size = ${c.plotBase}))`
       : `if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::theme_set(ggplot2::theme_${c.plotTheme}(base_size = ${c.plotBase}))`,
     ...plotDefaults(c, hasTidy),
+    ...(usesSvg(c) ? ['invisible(requireNamespace("svglite", quietly = TRUE)) # ggsave() writes SVG files with it'] : []),
     "",
     "# Reproducibility ----",
     `set.seed(${c.seed})`,
@@ -995,7 +1008,7 @@ function extraPackages(c) {
   const calls = [isExample(c) ? "" : readRaw(c), readClean(c)];
   const named = calls.filter((x) => x.includes("::")).map((x) => x.split("::")[0]);
   const have = new Set([...c.pkgs.map((p) => p.label), ...c.customPkgs.map((p) => p.lib)]);
-  return [...new Set([...named, ...c.steps.flatMap((s) => s.pkgs)])].filter((p) => !have.has(p));
+  return [...new Set([...named, ...c.steps.flatMap((s) => s.pkgs), ...(usesSvg(c) ? ["svglite"] : [])])].filter((p) => !have.has(p));
 }
 
 /* a call on one line, or one argument per line when that is too long: the same
@@ -1008,7 +1021,9 @@ function callLines(c, name, args, indent = "") {
 }
 
 const saveFigure = (c, file) => callLines(c, "ggsave",
-  [file, "p", `width = ${c.fig.width}`, `height = ${c.fig.height}`, `dpi = ${c.fig.dpi}`]);
+  [file, "p", ...figOpts(c)]);
+const figOpts = ({ fig }) => [`width = ${fig.width}`, `height = ${fig.height}`, ...(fig.units === "in" ? [] : [`units = "${fig.units}"`]),
+  `dpi = ${fig.dpi}`, ...(fig.bg ? [`bg = "${fig.bg}"`] : [])];
 
 /* the code for one step of the example. Without cleaning or download steps,
  * a step reads the raw data or the built-in dataset. */
@@ -1102,8 +1117,12 @@ function genModelScript(c) {
     .join("\n");
 }
 
-const figFile = (c) => `${c.spatial ? "map" : "chart"}.${c.fig.ext}`;
-const figArgs = (c) => `width = ${c.fig.width}, height = ${c.fig.height}, dpi = ${c.fig.dpi}`;
+const figFile = (c, ext = c.fig.ext) => `${c.spatial ? "map" : "chart"}.${ext}`;
+const figArgs = (c) => figOpts(c).join(", ");
+const figExts = (c) => [c.fig.ext, c.fig.also].filter(Boolean);
+const usesSvg = (c) => !!stepById(c, "viz") && figExts(c).includes("svg");
+/* one path, or a vector of them when figures are saved in 2 formats */
+const figPaths = (c) => (c.fig.also ? `file.path(OUT_FIGURES, c("${figFile(c)}", "${figFile(c, c.fig.also)}"))` : `file.path(OUT_FIGURES, "${figFile(c)}")`);
 
 /* the object a custom step works on, and the code that reads it in a script */
 function customInput(c, step) {
@@ -1131,12 +1150,11 @@ function genVizScript(c) {
        "#   scale_fill_viridis_c() +", '#   labs(title = "My Map", fill = "Value")']
     : ["# p <- ggplot(clean, aes(x = x, y = y)) +", "#   geom_point() +",
        '#   labs(title = "My Chart")'];
-  const figPath = `file.path(OUT_FIGURES, "${figFile(c)}")`;
-  const save = `ggsave(${figPath}, p, ${figArgs(c)})`;
+  const figPath = figExts(c).map((ext) => `file.path(OUT_FIGURES, "${figFile(c, ext)}")`);
   return rHeader(c, step.file, step.note || `Produce maps, charts, and figures → ${d.outputs}/${d.figures}/`)
     .concat(["library(ggplot2)", ""], sections(c, isExample(c)
-      ? [["Read", ...exampleInput(c)], ["Plot", ...exampleCode(c).plot], ["Save", ...saveFigure(c, figPath)]]
-      : [["Read", templateRead(c)], ["Plot", ...plot], ["Save", `# ${save}`]]))
+      ? [["Read", ...exampleInput(c)], ["Plot", ...exampleCode(c).plot], ["Save", ...figPath.flatMap((p) => saveFigure(c, p))]]
+      : [["Read", templateRead(c)], ["Plot", ...plot], ["Save", ...figPath.map((p) => `# ggsave(${p}, p, ${figArgs(c)})`)]]))
     .join("\n");
 }
 
@@ -1184,7 +1202,8 @@ function genQmd(c) {
       ? ["author:", ...c.authors.flatMap((a) => [`  - name: "${a.name}"`, ...(a.email ? [`    email: "${a.email}"`] : []),
           ...(a.orcid ? [`    orcid: "${a.orcid}"`] : [])])]
       : [`author: "${c.author}"`]),
-    `date: "${c.date}"`,
+    ...(c.qDate === "none" ? [] : ["date: " + (c.qDate === "fixed" ? `"${c.date}"` : c.qDate)]),
+    ...(c.qLang === "en" || badLang(c) ? [] : [`lang: ${c.qLang}`]),
     ...qmdFormatBlock(c),
     "execute:",
     `  echo: ${c.qEcho}`,
@@ -1570,9 +1589,9 @@ function genTargetsFunctions(c) {
     viz: [
       "  # library(ggplot2)",
       ...plot.map((l) => "  # " + l),
-      `  out <- file.path(OUT_FIGURES, "${figFile(c)}")`,
-      `  # ggsave(out, p, ${figArgs(c)})`,
-      "  if (!file.exists(out)) file.create(out) # placeholder until plotting logic is added",
+      `  out <- ${figPaths(c)}`,
+      c.fig.also ? `  # for (f in out) ggsave(f, p, ${figArgs(c)})` : `  # ggsave(out, p, ${figArgs(c)})`,
+      `  if (${c.fig.also ? "!all(file.exists(out))" : "!file.exists(out)"}) file.create(out) # placeholder until plotting logic is added`,
       "  out",
     ],
   };
@@ -1582,7 +1601,8 @@ function genTargetsFunctions(c) {
     dl: [`dest <- file.path(DATA_RAW, "data.${exampleIsSpatial(c) ? "geojson" : "csv"}")`, ...ex.download, "dest"],
     cl: [`raw <- ${inputOf(c, { id: "cl" }) ? ex.raw.replace(/file\.path\(DATA_RAW, "data\.\w+"\)/, "raw_path") : ex.raw}`, ...ex.clean, ...ex.write, "clean"],
     mod: [ex.model, "results"],
-    viz: [...ex.plot, `out <- file.path(OUT_FIGURES, "${figFile(c)}")`, ...saveFigure(c, "out"), "out"],
+    viz: [...ex.plot, `out <- ${figPaths(c)}`,
+      ...(c.fig.also ? ["for (f in out) {", ...saveFigure(c, "f").map((l) => " ".repeat(c.indentWidth) + l), "}"] : saveFigure(c, "out")), "out"],
   };
   const body = (s) => {
     if (c.starter === "blank") return [s.id === "dl" || s.id === "viz" ? "  character() # return the path of the file you write" : "  NULL # return the result of this step"];
@@ -1646,6 +1666,7 @@ function genTargetsFile(c) {
     const args = [names[s.id], `${s.name}(${inputOf(c, s)?.target || ""})`];
     if (["dl", "viz"].includes(s.id)) args.push('format = "file"');
     if (s.pkgs.length) args.push(`packages = c(tar_option_get("packages"), ${s.pkgs.map((p) => JSON.stringify(p)).join(", ")})`);
+    if (s.cue) args.push(`cue = tar_cue(mode = "${s.cue}")`);
     return `tar_target(${args.join(", ")})`;
   });
   if (c.quarto) {
@@ -2090,6 +2111,7 @@ function genCI(c) {
   if (c.lintr) {
     steps.push(
       "      - name: Lint",
+      ...(c.ciLint ? ["        env:", '          LINTR_ERROR_ON_LINT: "true"'] : []),
       `        run: Rscript -e 'lintr::lint_dir("${cid.scripts}")'`
     );
   }
@@ -2651,7 +2673,7 @@ function initPanes() {
 }
 
 /* ── live preview ────────────────────────────────────────────────────── */
-const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false, filter: "", follow: true, diff: false };
+const view = { files: {}, keys: {}, selected: "R/config.R", closed: new Set(), editing: false, filter: "", follow: true, diff: false, pick: false };
 
 const byName = (a, b) => a.localeCompare(b);
 const isKeep = (p) => p.endsWith(".gitkeep");
@@ -2680,9 +2702,59 @@ function fileIcon(name) {
   return /^\.|\.(ya?ml|json|toml|cff|Rproj)$|^DESCRIPTION$/.test(name) ? "file-cog" : "file";
 }
 
+/* a box that puts files in or out of the project. Files that others call stay in */
+const canPick = (path) => !isKeep(path) && !isRequired(view.keys[path]);
+const pickable = (prefix = "") => Object.keys(view.files).filter((p) => (p === prefix || ((!prefix || prefix.endsWith("/")) && p.startsWith(prefix))) && canPick(p) && isShown(p));
+// by name only while choosing: clearing every match must not take a file that just mentions the word
+const isShown = (p) => p.toLowerCase().includes(view.filter) || (!view.pick && hasText(textOf(p)));
+const isIn = (path) => !skipped.includes(view.keys[path]);
+
+function pickBox(prefix, name) {
+  const free = pickable(prefix), on = free.every(isIn);
+  return `<input type="checkbox" data-pick="${escHtml(prefix)}"${on ? " checked" : ""}${free.length ? "" : ' disabled title="Needed by the project"'} aria-label="Include ${escHtml(name)}" />`;
+}
+
+/* a folder that holds no files has no box */
+const folderBox = (dir) => (Object.keys(view.files).some((p) => p.startsWith(dir) && !isKeep(p)) ? pickBox(dir, `all of ${dir}`) : "");
+
+function renderPicks() {
+  const all = $("#pickAll"), files = Object.keys(view.files).filter((p) => !isKeep(p) && isShown(p)), free = pickable();
+  all.hidden = !view.pick;
+  const box = $("input", all);
+  box.disabled = !free.length;
+  box.checked = free.every(isIn); // a click on a mixed box takes everything
+  box.indeterminate = free.some(isIn) && !free.every(isIn);
+  $("span", all).textContent = `${files.filter(isIn).length} of ${files.length} files${view.filter ? " in this search" : ""}`;
+  $$("#fileTree [data-pick]").forEach((el) => {
+    const free = pickable(el.dataset.pick);
+    el.indeterminate = free.some(isIn) && !free.every(isIn);
+  });
+}
+
+function pickFiles(prefix, on) {
+  const keys = pickable(prefix).map((p) => view.keys[p]);
+  skipped = skipped.filter((k) => !keys.includes(k));
+  if (!on) skipped.push(...keys);
+  refreshPreview(); // the README tree lists only the files that are kept
+  $(`#fileTree [data-pick="${CSS.escape(prefix)}"]`)?.focus({ preventScroll: true });
+}
+
+function initPick() {
+  $("#pickBtn").addEventListener("click", (e) => {
+    view.pick = !view.pick;
+    e.currentTarget.setAttribute("aria-pressed", String(view.pick));
+    $("#fileFilter").placeholder = view.pick ? "Search file names" : "Search files and code";
+    renderTree();
+  });
+  $("#pickAll input").addEventListener("change", (e) => pickFiles("", e.target.checked));
+  $("#fileTree").addEventListener("change", (e) => {
+    if ("pick" in e.target.dataset) pickFiles(e.target.dataset.pick, e.target.checked);
+  });
+}
+
 function renderTree(added = [], updated = []) {
   const root = { dirs: {}, files: [] };
-  const shown = Object.keys(view.files).filter((p) => p.toLowerCase().includes(view.filter) || hasText(textOf(p)));
+  const shown = Object.keys(view.files).filter(isShown);
   shown.forEach((path) => {
     const parts = path.split("/"), file = parts.pop();
     let node = root;
@@ -2693,19 +2765,21 @@ function renderTree(added = [], updated = []) {
     const dirs = Object.keys(node.dirs).sort(byName).map((d) => {
       const path = `${prefix}${d}`;
       const open = view.closed.has(path) && !view.filter ? "" : " open";
-      return `<details data-dir="${escHtml(path)}"${open}><summary>${icon("folder", "when-closed")}${icon("folder-open", "when-open")}<span>${escHtml(d)}</span></summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
+      return `<details data-dir="${escHtml(path)}"${open}><summary>${view.pick ? folderBox(path + "/") : ""}${icon("folder", "when-closed")}${icon("folder-open", "when-open")}<span>${escHtml(d)}</span></summary><div>${draw(node.dirs[d], path + "/")}</div></details>`;
     });
     const files = node.files.sort(byName).map((f) => {
       const path = prefix + f;
-      return `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
+      const row = `<button type="button" data-path="${escHtml(path)}"${path === view.selected ? ' aria-current="true"' : ""}` +
         ` class="${added.includes(path) ? "is-new " : ""}${updated.includes(path) ? "is-upd " : ""}${skipped.includes(view.keys[path]) ? "is-out" : ""}">${icon(fileIcon(f))}<span>${escHtml(f)}</span>` +
         `${view.keys[path] in edits ? '<span class="tag">edited</span>' : ""}${isOwn(view.keys[path]) ? '<span class="tag">yours</span>' : ""}</button>`;
+      return view.pick ? `<div class="pick-row">${pickBox(path, path)}${row}</div>` : row;
     });
     return dirs.concat(files).join("") || '<span class="none">empty</span>';
   };
   const tree = $("#fileTree"), top = tree.scrollTop;
   tree.innerHTML = shown.length ? draw(root, "") : '<span class="none">No file matches.</span>';
   tree.scrollTop = top;
+  renderPicks();
   renderFold();
 }
 
@@ -2741,7 +2815,7 @@ function renderFileTools(key, out) {
   $("#editBtn").innerHTML = view.editing ? `${icon("check")}Done` : `${icon("pencil")}Edit`;
   $("#skipBtn").hidden = isRequired(key) && !out;
   $("#skipBtn").innerHTML = out ? `${icon("eye")}Put back` : `${icon("eye-off")}Leave out`;
-  if (isOwn(key)) $("#skipBtn").innerHTML = `${icon("trash-2")}Delete`;
+  if (isOwn(key) && !out) $("#skipBtn").innerHTML = `${icon("trash-2")}Delete`;
   $("#fileNote").hidden = !out && !edited;
   $("#fileNoteText").textContent = out
     ? "Left out of the download and the repository."
@@ -2861,6 +2935,8 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
 
   renderAttach(c);
   renderStepInputs();
+  $$("#stepList .st-rerun").forEach((el) => { el.hidden = !c.targets; });
+  figUnit = c.fig.units;
   renderSummaries(c);
   renderChecks(c);
   renderAdvanced();
@@ -2879,6 +2955,10 @@ function refreshPreview({ reveal = false, tag = "", follow = false } = {}) {
 const badPrefs = (c) => hasPkg(c, "conflicted") && c.conflictPrefs.some((f) => !/^[A-Za-z][\w.]*::[^\s()]+$/.test(f));
 const badApt = (c) => c.docker && c.aptPkgs.some((p) => !/^[a-z0-9][a-z0-9.+-]+$/.test(p));
 const badBranches = (c) => c.github && c.ciBranch.some((b) => /[~^:?[\]\\"]|\.\./.test(b));
+
+const badLang = (c) => !/^[A-Za-z]{2,3}(-[A-Za-z\d]{2,8})*$/.test(c.qLang);
+const PER_INCH = { in: 1, cm: 2.54, mm: 25.4 };
+const inches = ({ fig }, v) => v / (PER_INCH[fig.units] || fig.dpi);
 
 function dataProblems(c) {
   const typed = $("#dataUrl").value.trim() !== "", odd = steps.find((s) => s.on && stepPkgs(s).some((p) => !PKG_NAME.test(p)));
@@ -2923,6 +3003,10 @@ function findProblems(c) {
     [c.github && c.ciPages && !publishesReport(c), "#ciPages", "Publishing needs a Quarto report in HTML format."],
     [publishesReport(c), "#ciPages", "To publish the report, set Settings > Pages > Source to GitHub Actions in the new repository. Pages sites are public."],
     [badPrefs(c), "#conflictPrefs", "Write each preferred function as package::function."],
+    [c.quarto && badLang(c), "#qLang", "The report language should be a code such as es or pt-BR."],
+    [Math.max(inches(c, c.fig.width), inches(c, c.fig.height)) > 50, "#figWidth", "ggsave() stops at figures over 50 inches. Check the size and its units."],
+    [Math.min(inches(c, c.fig.width), inches(c, c.fig.height)) < 1, "#figWidth", "A figure side is under 1 inch. Check the size and its units."],
+    [c.fig.bg === "transparent" && figExts(c).includes("jpeg"), "#figBg", "JPEG files can't be transparent."],
     [badApt(c), "#aptPkgs", "A Debian package name has only lowercase letters, numbers, dots, plus signs and hyphens."],
     [badBranches(c), "#ciBranch", "A CI branch has a character that Git doesn't allow in branch names."],
     [c.docker && c.renv, "#useDocker", "The Docker build needs renv.lock. Run renv::init() before you build the image."],
@@ -3122,7 +3206,8 @@ function renderResets() {
     btn.textContent = `Reset ${n} change${n === 1 ? "" : "s"}`;
     $(`[data-jump="${sec.dataset.sec}"]`).classList.toggle("has-changes", n > 0);
   });
-  $("#changedBtn").textContent = total ? `Changed ${total}` : "Changed";
+  $("#changedCount").textContent = total || "";
+  $("#changedBtn").setAttribute("aria-label", total ? `Changed settings, ${total}` : "Changed settings");
 }
 
 function setDefault(el) {
@@ -3270,7 +3355,7 @@ function renderSummaries(c) {
     packages: `${c.pkgs.length + c.customPkgs.length} selected`,
     pipeline: [`${c.steps.length} step${c.steps.length === 1 ? "" : "s"}`, useMake(c) && "Makefile", useRunR(c) && "run.R", c.targets && "targets"].filter(Boolean).join(", "),
     folders: [c.dirs.data, c.dirs.scripts, c.dirs.outputs].join(", "),
-    report: [c.quarto ? "Quarto" : "No report", `${c.fig.ext.toUpperCase()} ${c.fig.width} × ${c.fig.height} in`].join(", "),
+    report: [c.quarto ? "Quarto" : "No report", `${c.fig.ext.toUpperCase()} ${c.fig.width} × ${c.fig.height} ${c.fig.units}`].join(", "),
     env: [`R ${c.rver}`, ...on("env")].join(", "),
     github: on("github").join(", ") || "Off",
     quality: on("quality").join(", ") || "Off",
@@ -3387,8 +3472,9 @@ function applyMine() {
 }
 
 function presetToast(name) {
-  const label = $(`[data-preset="${name}"] b`).textContent;
-  toast(`${label} starting point applied`, undoLast);
+  const [label, about] = ["b", "span"].map((t) => $(`[data-preset="${name}"] ${t}`).textContent);
+  // phones have no room for the description on the button
+  toast(phone.matches ? `${label}: ${about}` : `${label} starting point applied`, undoLast);
 }
 
 function applyPreset(name) {
@@ -3468,6 +3554,7 @@ function goActions() {
     ...($("#redoBtn").disabled ? [] : [act("redo-2", "Redo", clickOn("#redoBtn"))]),
     act("link", "Copy link to this setup", clickOn("#shareLinkBtn")),
     act("files", "Copy all files as text", clickOn("#copyAllBtn")),
+    act("list-checks", "Choose which files to include", () => { setPane("files"); showFileList(); if (!view.pick) $("#pickBtn").click(); }),
     act("file-plus", "New file", () => { setPane("files"); if ($("#newFile").hidden) $("#newFileBtn").click(); }),
     act("plus", "Add a pipeline step", () => { openSection($('[data-sec="pipeline"]')); $("#addStepBtn").click(); }),
     act("file-search", "Find packages in my files", clickOn("#readPkgBtn")),
@@ -3609,6 +3696,7 @@ function initPreview() {
     e.currentTarget.setAttribute("aria-pressed", String(view.follow));
   });
   initNewFile();
+  initPick();
   initDivider();
   const openRow = (btn) => {
     view.selected = btn.dataset.path;
@@ -3677,7 +3765,7 @@ function initPreview() {
   });
   $("#skipBtn").addEventListener("click", () => {
     const key = view.keys[view.selected];
-    if (isOwn(key)) {
+    if (isOwn(key) && !skipped.includes(key)) {
       const gone = view.selected;
       delete ownFiles[key.slice(4)]; // Undo brings it back
       view.editing = false;
@@ -3782,6 +3870,22 @@ function initStepDrag(list) {
   list.addEventListener("pointercancel", drop);
 }
 
+function newStepId() {
+  let n = 1;
+  while (steps.some((s) => s.id === `x${n}`)) n++;
+  return `x${n}`;
+}
+
+/* the copy is a step of its own, so it starts from a custom step's code */
+function duplicateStep(i) {
+  const old = steps[i], name = old.name || BUILTIN_STEPS[old.id]?.name || "new_step";
+  const copy = { ...old, id: newStepId(), name: `${name}_copy`, on: true };
+  steps.splice(i + 1, 0, copy);
+  renderStepRows(`[data-step="${copy.id}"] .st-name`);
+  refreshPreview();
+  toast("Step duplicated", undoLast);
+}
+
 function initSteps() {
   const list = $("#stepList");
   const at = (e) => {
@@ -3797,6 +3901,10 @@ function initSteps() {
       if (e.target.value.trim()) steps[i].pkgs = e.target.value;
       else delete steps[i].pkgs;
     }
+    else if (e.target.matches(".st-cue")) {
+      if (e.target.value) steps[i].cue = e.target.value;
+      else delete steps[i].cue;
+    }
     else if (e.target.matches(".st-from")) {
       if (e.target.value) steps[i].from = e.target.value;
       else delete steps[i].from;
@@ -3807,7 +3915,7 @@ function initSteps() {
     }
   });
   list.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-move], [data-remove], [data-note]");
+    const btn = e.target.closest("[data-move], [data-remove], [data-note], [data-copy]");
     if (!btn) return;
     const [i, id] = at(e);
     if ("note" in btn.dataset) {
@@ -3818,6 +3926,7 @@ function initSteps() {
       if (open && !narrow.matches) $(".st-note", row).focus();
       return;
     }
+    if ("copy" in btn.dataset) { duplicateStep(i); return; }
     const [step] = steps.splice(i, 1);
     if ("remove" in btn.dataset) {
       renderStepRows("#addStepBtn");
@@ -3833,15 +3942,33 @@ function initSteps() {
   });
   initStepDrag(list);
   $("#addStepBtn").addEventListener("click", () => {
-    let n = 1;
-    while (steps.some((s) => s.id === `x${n}`)) n++;
-    steps.push({ id: `x${n}`, name: "", on: true, note: "" });
-    renderStepRows(`[data-step="x${n}"] .st-name`);
+    const id = newStepId();
+    steps.push({ id, name: "", on: true, note: "" });
+    renderStepRows(`[data-step="${id}"] .st-name`);
     refreshPreview();
   });
 }
 
+/* a new unit keeps the size of the figure */
+let figUnit = "in";
+function convertFigure() {
+  const c = readConfig(), from = { fig: { ...c.fig, units: figUnit } }, to = c.fig.units;
+  ["figWidth", "figHeight"].forEach((id) => {
+    const v = inches(from, num(id)) * (PER_INCH[to] || c.fig.dpi);
+    document.getElementById(id).value = Number(v.toFixed({ in: 2, cm: 1 }[to] ?? 0));
+  });
+}
+
+/* phones have one row of buttons: the Changed filter joins the others */
+function placeChanged() {
+  if (phone.matches) $("#moreMenu").before($("#changedBtn"));
+  else $(".find-row").append($("#changedBtn"));
+}
+
 function initTools() {
+  placeChanged();
+  phone.addEventListener("change", placeChanged);
+  $("#figUnits").addEventListener("input", convertFigure);
   $("#undoBtn").addEventListener("click", () => travel(-1));
   $("#redoBtn").addEventListener("click", () => travel(1));
   document.addEventListener("keydown", (e) => {
@@ -3920,6 +4047,7 @@ function initTools() {
 function initPersistence() {
   $("#shareLinkBtn").addEventListener("click", () =>
     copyText(`${location.origin}${location.pathname}#cfg=${encodeStateForUrl(getFormState())}`, "Link copied"));
+  $("#shareMenuBtn").addEventListener("click", () => $("#shareLinkBtn").click());
   $("#copyAllBtn").addEventListener("click", () => {
     const files = Object.entries(buildFiles(readConfig())).filter(([path]) => !isKeep(path));
     const text = files.map(([path, body]) => `## ${path}\n\n\`\`\`\`\n${body.trimEnd()}\n\`\`\`\`\n`).join("\n");

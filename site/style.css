@@ -78,8 +78,14 @@ h1 { font-size: clamp(1.9rem, 3.4vw, 2.6rem); line-height: 1.04; letter-spacing:
 .work { display: grid; grid-template-columns: minmax(360px, var(--split, 41.667%)) minmax(0, 1fr); align-items: start; }
 .form { padding: 8px max(16px, 3vw) 48px; }
 .form-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; }
-.form > .form-head { position: sticky; top: var(--top); z-index: 10; margin-inline: -6px; padding: 12px 6px 0; gap: 10px 12px; background: var(--bg); }
+.form > .form-head { container: head / inline-size; position: sticky; top: var(--top); z-index: 10; margin-inline: -6px; padding: 12px 6px 0; gap: 10px 12px; background: var(--bg); }
 .form-head .tools { align-items: center; }
+@container head (max-width: 540px) {
+  #shareLinkBtn { width: 36px; padding: 0; }
+  #shareLinkBtn .lbl { display: none; }
+}
+#shareMenuBtn { display: none !important; }
+#changedCount:empty { display: none; }
 .form :is(.sec, .sec *) { scroll-margin-top: calc(var(--head, 160px) - 13px); /* --head: set by initJump() */ }
 .form-head .icon-btn { width: 36px; height: 36px; }
 .sec { border-top: 1px solid var(--line); }
@@ -202,12 +208,16 @@ fieldset.pkg-group { margin: 0; padding: 0; border: 0; }
 #divider { position: absolute; z-index: 11; inset: 0 auto 0 -5px; width: 9px; padding: 0; border: 0; background: none; cursor: col-resize; touch-action: none; }
 #divider:is(:hover, :active, :focus-visible) { background: linear-gradient(to right, transparent 3px, var(--blue) 3px 6px, transparent 6px); }
 .files { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(190px, 260px) 1fr; grid-template-rows: minmax(0, 1fr); }
-.tree-pane { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.tree-pane { container: tree / inline-size; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
 .tree-head { display: grid; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line); }
 .tree-head input { min-height: 36px !important; padding-block: 4px !important; font-size: .9rem; }
 .tree-head .tools { flex-wrap: nowrap; }
 .tree-head .tools .btn { flex: 1 1 auto; padding-inline: 8px; gap: 6px; }
 #foldBtn { flex: none !important; }
+@container tree (max-width: 330px) {
+  #followBtn { flex: none !important; }
+  #followBtn .lbl { display: none; }
+}
 #newFile { display: grid; gap: 8px; }
 #newFilePath { font-family: var(--mono); }
 .tree { flex: 1; min-height: 0; overflow: auto; padding: 8px; font: 13.5px/1.3 var(--mono); }
@@ -221,6 +231,12 @@ fieldset.pkg-group { margin: 0; padding: 0; border: 0; }
 .tree details:not([open]) > summary .when-open, .tree details[open] > summary .when-closed { display: none; }
 .tree :is(summary, button):hover { background: color-mix(in srgb, var(--blue) 12%, transparent); }
 .tree button[aria-current] { background: var(--blue); color: var(--on-blue); }
+.pick-row { display: flex; align-items: center; }
+.tree input[type="checkbox"], .pick-all input { flex: none; width: 18px; height: 18px; margin: 0 2px 0 8px; accent-color: var(--blue); cursor: pointer; }
+.tree summary input[type="checkbox"] { margin: 0; }
+.tree input:disabled { cursor: not-allowed; }
+.pick-all { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.pick-all input { margin: 0; }
 .tree .none { padding: 4px 8px; color: var(--dim); }
 .tree .is-new:not([aria-current]) { animation: added 2.5s ease-out; }
 .tree .is-upd:not([aria-current])::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: auto; border-radius: 50%; background: var(--blue); }
@@ -431,6 +447,9 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .tree-pane { border-right: 1px solid var(--line); border-bottom: 0; }
   .tree-head { grid-template-columns: minmax(0, 1fr); }
   .tree :is(summary, button) { min-height: 40px; }
+  .tree-head .tools .btn { min-height: 40px; }
+  .tree input[type="checkbox"], .pick-all input { width: 22px; height: 22px; }
+  .pick-all { min-height: 44px; }
 }
 /* the Check button takes the room of the full labels */
 @media (min-width: 741px) and (max-width: 1120px) {
@@ -457,7 +476,8 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .field > select { flex: 1 1 auto; order: 2; width: auto; max-width: 100%; }
   .field > :is(input[type="number"], .brief, .inline, select) ~ small { flex: 1 0 100%; order: 3; }
   .field:has(> :is(input[type="number"], .brief, .inline, select)) > .field-reset { position: static; order: 1; flex: none; margin-right: -8px; }
-  .preset { padding: 12px; }
+  .preset { padding: 11px 12px; }
+  .preset span { display: none; }
   .hero { padding-block: 10px 16px; }
   .hero-in { padding-bottom: 14px; }
   .hero h1 { font-size: 1.6rem; }
@@ -465,12 +485,14 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .presets { gap: 8px; }
   .form > .form-head > .tools { padding-top: 4px; }
   .find-row { margin-top: 8px; }
-  .form-head .tools { position: relative; gap: 6px; }
+  .form-head .tools { position: relative; flex-wrap: nowrap; gap: 6px; }
+  /* Go to, in the tab bar, finds settings here. A filter typed in a wider window stays visible */
+  .find-row:has(#findSetting:placeholder-shown), #shareLinkBtn { display: none; }
+  #shareMenuBtn { display: flex !important; }
   #moreMenu { position: static; }
   .form-head .tools .icon-btn, .form-head .tools .btn { min-height: 44px; height: 44px; }
   #redoBtn { margin-right: auto; }
-  #shareLinkBtn { width: 44px; padding: 0; }
-  #shareLinkBtn .lbl, .viewer-head .tools .btn:not(#saveFileBtn) .ic { display: none; }
+  .viewer-head .tools .btn:not(#saveFileBtn) .ic { display: none; }
   .account .form-head :is(.btn, h1) { flex: none; }
   /* a tab bar: 2 views, then actions */
   .ship { gap: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
@@ -521,9 +543,15 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .form .row.tight .field > :is(span, input, select, small) { flex: none; width: 100%; }
   .row.tight .field > .field-reset { position: absolute; margin: 0; }
 }
+/* no room beside the title, so a section's summary goes below it */
+@media (max-width: 430px) {
+  .sec > summary { flex-wrap: wrap; gap: 0 8px; padding-block: 11px; }
+  .sec > summary h3 { flex: 1; }
+  .sec-sum { order: 1; flex: 0 0 100%; padding-left: 29px; text-align: left; }
+}
 /* small phones and folded screens */
 @media (max-width: 350px) {
-  .preset span { display: none; }
+  #changedBtn .lbl { display: none; }
   .sec-foot [data-next] { flex: 1 1 100%; justify-content: center; }
   .jump button { padding-inline: 9px; }
   .ship { padding-inline: 2px; }
@@ -531,8 +559,7 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .st-grip { display: none; }
   .brand { gap: 6px; font-size: .94rem; }
   .acct-link { padding: 0 6px; }
-  .sec > summary { gap: 8px; }
-  h3 { flex: 0 1 auto; gap: 8px; }
+  h3 { gap: 8px; }
   .opt { gap: 10px; }
   .opt.child { padding-left: 10px; }
   .st-num { min-width: 1.8em; }
@@ -547,6 +574,16 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .jump { margin-inline: -12px; }
   .form-head .tools { gap: 2px; }
   #undoBtn, #redoBtn { width: 32px; }
+  #moreMenu .chev { display: none; }
+}
+@container tree (max-width: 265px) {
+  .tree-head .tools #newFileBtn .ic, .tree-head .tools #pickBtn .ic { display: none; }
+}
+@media (max-width: 265px) {
+  .preset .ic { display: none; }
+  .preset { grid-template-columns: 1fr; text-align: center; }
+  .brand { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .top nav { flex: none; }
 }
 /* phones held sideways */
 @media (max-width: 860px) and (max-height: 480px) {
