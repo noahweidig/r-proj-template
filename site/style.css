@@ -35,7 +35,7 @@ details[open] > summary > .chev { transform: rotate(180deg); }
 .top a { color: #fff; text-decoration: none; }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; white-space: nowrap; }
 .brand .ic { width: 24px; height: 24px; }
-.top nav { display: flex; align-items: center; gap: 6px; }
+.top nav { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .top nav a.wide { padding: 8px 10px; font-weight: 500; }
 .top nav a.wide:hover { text-decoration: underline; text-underline-offset: 4px; }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; font-size: 18px; }
@@ -391,6 +391,11 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
 }
 /* one view at a time: body[data-pane] is "form" or "files" */
 @media (max-width: 860px) {
+  /* the links move into the menu */
+  .top nav :is(a, .icon-btn).wide, .go-top :is(span, kbd) { display: none; }
+  .top nav .go-top { justify-content: center; width: 44px; padding: 0; border-color: transparent; background: none; }
+  #siteMenu { display: block; }
+  #siteMenu > div { min-width: 210px; }
   .work { grid-template-columns: minmax(0, 1fr); }
   /* the strip sticks by itself; the rest of the heading scrolls away */
   .form { display: flow-root; }
@@ -426,6 +431,15 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   .tree-pane { border-right: 1px solid var(--line); border-bottom: 0; }
   .tree-head { grid-template-columns: minmax(0, 1fr); }
   .tree :is(summary, button) { min-height: 40px; }
+}
+/* the Check button takes the room of the full labels */
+@media (min-width: 741px) and (max-width: 1120px) {
+  .ship:has(#checks:not([hidden])) > .btn .lbl { display: none; }
+  .ship:has(#checks:not([hidden])) > .btn:not(#goBtn) .short { display: inline; }
+}
+@media (min-width: 561px) and (max-width: 740px) {
+  .ship .count, .ship > .btn .lbl { display: none; }
+  .ship > .btn:not(#goBtn) .short { display: inline; }
 }
 @media (max-width: 560px) {
   :root { --top: 52px; --bar: 0px; }
@@ -477,8 +491,6 @@ dialog::backdrop { background: rgb(8 18 32 / .6); }
   #formError { position: absolute; inset: auto 0 100%; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--bg); overflow-wrap: anywhere; }
   /* Safari can leave a gap below a fixed bar */
   body:not([data-pane="files"]) .ship::after { content: ""; position: absolute; inset: 100% 0 auto; height: 120px; background: var(--bg); }
-  #siteMenu { display: block; }
-  #siteMenu > div { min-width: 210px; }
   body { padding-bottom: calc(59px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(70px + env(safe-area-inset-bottom)); }
   .go { width: 100vw; max-width: 100vw; margin: 0; border: 0; border-radius: 0 0 16px 16px; }
